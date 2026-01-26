@@ -1,0 +1,237 @@
+🚀 MacDock starting...
+✅ Set activation policy
+🔵 MacDock: Accessibility enabled: true
+✅ MacDock: Accessibility is enabled
+✅ Checked accessibility permissions
+🎯 Managing macOS Dock...
+🔄 Restarting Dock...
+✅ Set minimize effect to scale
+🔄 Restarting Dock...
+✅ Set Dock autohide to true
+✅ macOS Dock hidden
+📦 Initializing managers...
+📂 Loaded 3 tray apps
+✅ Managers initialized
+📺 Setting up multi-monitor support...
+🪟 Creating SwiftUI view for screen...
+🪟 SwiftUI view created
+🎯 Window registered for drag & drop
+📺 Created taskbars for 1 screens
+✅ Multi-monitor setup complete
+📌 Reading pinned apps from macOS Dock...
+📌 Found 18 items in dock
+  [0] Processing: /System/Applications/Apps.app
+  ✅ Added: Apps
+  [1] Processing: /Applications/Microsoft Edge.app
+  ✅ Added: Edge
+  [2] Processing: /Applications/Remote Desktop Manager.app
+  ✅ Added: Remote Desktop Manager
+  [3] Processing: /Users/modernambalaj/Applications/SAPGUI 8.10rev8.app
+  ✅ Added: SAPGUI
+  [4] Processing: /Applications/Microsoft Teams.app
+  ✅ Added: Microsoft Teams
+  [5] Processing: /Applications/Microsoft Outlook.app
+  ✅ Added: Outlook
+  [6] Processing: /System/Applications/Mail.app
+  ✅ Added: Mail
+  [7] Processing: /Applications/Cursor.app
+  ✅ Added: Cursor
+  [8] Processing: /Applications/Rider.app
+  ✅ Added: JetBrains Rider
+  [9] Processing: /Applications/CotEditor.app
+  ✅ Added: CotEditor
+  [10] Processing: /Applications/Visual Studio Code.app
+  ✅ Added: Code
+  [11] Processing: /Applications/WhatsApp.app
+  ✅ Added: WhatsApp
+  [12] Processing: /System/Applications/System Settings.app
+  ✅ Added: System Settings
+  [13] Processing: /Applications/DBeaver.app
+  ✅ Added: DBeaver Community
+  [14] Processing: /Users/modernambalaj/Applications/Edge Apps.localized/YouTube Music.app
+  ✅ Added: YouTube Music
+  [15] Processing: /Users/modernambalaj/Applications/Edge Apps.localized/Modern Tools - Modern Ambalaj.app
+  ✅ Added: Modern Tools - Modern Ambalaj
+  [16] Processing: /Applications/Affinity.app
+  ✅ Added: Affinity
+  [17] Processing: /Applications/DiffusionBee.app
+  ✅ Added: DiffusionBee
+📌 Successfully read 18 pinned apps from macOS Dock
+🖱️ CLICK: 1 Anımsatıcı
+   Element ID: com.microsoft.Outlook_C2A192BC-C191-490A-9927-EE1C7EF727EF
+   Minimized: false
+   Focused: false
+   Main: false
+   App Active: false
+   👉 ACTION: BRING TO FRONT
+🖱️ CLICK: 1 Anımsatıcı
+   Element ID: com.microsoft.Outlook_C2A192BC-C191-490A-9927-EE1C7EF727EF
+   Minimized: false
+   Focused: true
+   Main: true
+   App Active: true
+   👉 ACTION: MINIMIZE
+🖱️ CLICK: 1 Anımsatıcı
+   Element ID: com.microsoft.Outlook_C2A192BC-C191-490A-9927-EE1C7EF727EF
+   Minimized: false
+   Focused: true
+   Main: true
+   App Active: false
+   👉 ACTION: BRING TO FRONT
+📺 Creating start menu at (8.0, 56.0)
+🔧 PinnedAppsManager init
+🔧 Loading pinned apps...
+✅ Loaded 1 pinned apps
+✅ Launched Cursor
+🖱️ CLICK: Window
+   Element ID: com.apple.finder_559BF5E1-B64B-41BA-A3FD-8FDA7DE1A4CC
+   Minimized: false
+   Focused: false
+   Main: false
+   App Active: false
+   👉 ACTION: BRING TO FRONT
+🖱️ CLICK: Window
+   Element ID: com.apple.finder_559BF5E1-B64B-41BA-A3FD-8FDA7DE1A4CC
+   Minimized: false
+   Focused: true
+   Main: true
+   App Active: true
+   👉 ACTION: MINIMIZE
+🖱️ CLICK: 1 Anımsatıcı
+   Element ID: com.microsoft.Outlook_3D13AE7B-8487-49C6-BC18-D4027F1EC2DB
+   Minimized: false
+   Focused: true
+   Main: true
+   App Active: false
+   👉 ACTION: BRING TO FRONT
+🖱️ CLICK: 1 Anımsatıcı
+   Element ID: com.microsoft.Outlook_3D13AE7B-8487-49C6-BC18-D4027F1EC2DB
+   Minimized: false
+   Focused: true
+   Main: true
+   App Active: true
+   👉 ACTION: MINIMIZE
+🖱️ CLICK: 1 Anımsatıcı
+   Element ID: com.microsoft.Outlook_3D13AE7B-8487-49C6-BC18-D4027F1EC2DB
+   Minimized: false
+   Focused: true
+   Main: true
+   App Active: true
+   👉 ACTION: MINIMIZE
+🖱️ CLICK: Window
+   Element ID: com.apple.finder_559BF5E1-B64B-41BA-A3FD-8FDA7DE1A4CC
+   Minimized: false
+   Focused: false
+   Main: false
+   App Active: false
+   👉 ACTION: BRING TO FRONT
+🖱️ CLICK: Window
+   Element ID: com.apple.finder_559BF5E1-B64B-41BA-A3FD-8FDA7DE1A4CC
+   Minimized: false
+   Focused: true
+   Main: true
+   App Active: true
+   👉 ACTION: MINIMIZE
+🖱️ CLICK: 1 Anımsatıcı
+   Element ID: com.microsoft.Outlook_3D13AE7B-8487-49C6-BC18-D4027F1EC2DB
+   Minimized: false
+   Focused: true
+   Main: true
+   App Active: false
+   👉 ACTION: BRING TO FRONT
+🖱️ CLICK: MacDock
+   Element ID: com.todesktop.230313mzl4w4u92_32FEC214-72C8-4B3A-A8EB-6C5C73B8F42A
+   Minimized: false
+   Focused: true
+   Main: true
+   App Active: true
+   👉 ACTION: MINIMIZE
+📺 Creating start menu at (8.0, 56.0)
+✅ Launched Cursor
+📺 Creating start menu at (8.0, 56.0)
+🔄 Restarting Dock...
+✅ Set Dock autohide to false
+📺 Screen configuration changed
+🪟 Creating SwiftUI view for screen...
+🪟 SwiftUI view created
+🎯 Window registered for drag & drop
+📺 Created taskbars for 1 screens
+📌 Reading pinned apps from macOS Dock...
+📌 Found 18 items in dock
+  [0] Processing: /System/Applications/Apps.app
+  ✅ Added: Apps
+  [1] Processing: /Applications/Microsoft Edge.app
+  ✅ Added: Edge
+  [2] Processing: /Applications/Remote Desktop Manager.app
+  ✅ Added: Remote Desktop Manager
+  [3] Processing: /Users/modernambalaj/Applications/SAPGUI 8.10rev8.app
+  ✅ Added: SAPGUI
+  [4] Processing: /Applications/Microsoft Teams.app
+  ✅ Added: Microsoft Teams
+  [5] Processing: /Applications/Microsoft Outlook.app
+  ✅ Added: Outlook
+  [6] Processing: /System/Applications/Mail.app
+  ✅ Added: Mail
+  [7] Processing: /Applications/Cursor.app
+  ✅ Added: Cursor
+  [8] Processing: /Applications/Rider.app
+  ✅ Added: JetBrains Rider
+  [9] Processing: /Applications/CotEditor.app
+  ✅ Added: CotEditor
+  [10] Processing: /Applications/Visual Studio Code.app
+  ✅ Added: Code
+  [11] Processing: /Applications/WhatsApp.app
+  ✅ Added: WhatsApp
+  [12] Processing: /System/Applications/System Settings.app
+  ✅ Added: System Settings
+  [13] Processing: /Applications/DBeaver.app
+  ✅ Added: DBeaver Community
+  [14] Processing: /Users/modernambalaj/Applications/Edge Apps.localized/YouTube Music.app
+  ✅ Added: YouTube Music
+  [15] Processing: /Users/modernambalaj/Applications/Edge Apps.localized/Modern Tools - Modern Ambalaj.app
+  ✅ Added: Modern Tools - Modern Ambalaj
+  [16] Processing: /Applications/Affinity.app
+  ✅ Added: Affinity
+  [17] Processing: /Applications/DiffusionBee.app
+  ✅ Added: DiffusionBee
+📌 Successfully read 18 pinned apps from macOS Dock
+🔄 Restarting Dock...
+✅ Set Dock autohide to true
+📺 Screen configuration changed
+🪟 Creating SwiftUI view for screen...
+🪟 SwiftUI view created
+🎯 Window registered for drag & drop
+📺 Created taskbars for 1 screens
+📌 Reading pinned apps from macOS Dock...
+📌 Found 18 items in dock
+  [0] Processing: /System/Applications/Apps.app
+  ✅ Added: Apps
+  [1] Processing: /Applications/Microsoft Edge.app
+  ✅ Added: Edge
+  [2] Processing: /Applications/Remote Desktop Manager.app
+  ✅ Added: Remote Desktop Manager
+  [3] Processing: /Users/modernambalaj/Applications/SAPGUI 8.10rev8.app
+  ✅ Added: SAPGUI
+  [4] Processing: /Applications/Microsoft Teams.app
+  ✅ Added: Microsoft Teams
+  [5] Processing: /Applications/Microsoft Outlook.app
+  ✅ Added: Outlook
+  [6] Processing: /System/Applications/Mail.app
+  ✅ Added: Mail
+  [7] Processing: /Applications/Cursor.app
+  ✅ Added: Cursor
+  [8] Processing: /Applications/Rider.app
+  ✅ Added: JetBrains Rider
+  [9] Processing: /Applications/CotEditor.app
+  ✅ Added: CotEditor
+  [10] Processing: /Applications/Visual Studio Code.app
+  ✅ Added: Code
+  [11] Processing: /Applications/WhatsApp.app
+  ✅ Added: WhatsApp
+  [12] Processing: /System/Applications/System Settings.app
+  ✅ Added: System Settings
+  [13] Processing: /Applications/DBeaver.app
+  ✅ Added: DBeaver Community
+  [14] Processing: /Users/modernambalaj/Applications/Edge Apps.localized/YouTube Music.app
+  ✅ Added: YouTube Music
+  [15] Processing: /Users/moderna

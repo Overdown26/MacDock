@@ -1,0 +1,107 @@
+{
+    "_meta": {
+        "name": "Türkçe",
+        "code": "tr",
+        "author": "MacDock Team",
+        "version": "1.0"
+    },
+    "app": {
+        "name": "MacDock",
+        "settings": "Ayarlar",
+        "quit": "MacDock'tan Çık"
+    },
+    "taskbar": {
+        "pinToTaskbar": "Taskbar'a Sabitle",
+        "unpinFromTaskbar": "Taskbar'dan Kaldır",
+        "addToTray": "Tepsiye Ekle",
+        "removeFromTray": "Tepsiden Kaldır",
+        "addToBlacklist": "Taskbar'da Gizle",
+        "close": "Kapat",
+        "closeAll": "Tüm Pencereleri Kapat",
+        "showDesktop": "Masaüstünü Göster"
+    },
+    "startMenu": {
+        "title": "Başlat",
+        "search": "Ara...",
+        "allApps": "Tüm Uygulamalar",
+        "back": "Geri",
+        "launch": "Başlat"
+    },
+    "power": {
+        "sleep": "Uyut",
+        "restart": "Yeniden Başlat",
+        "shutdown": "Kapat",
+        "lock": "Ekranı Kilitle",
+        "logout": "Oturumu Kapat"
+    },
+    "settings": {
+        "general": "Genel",
+        "appearance": "Görünüm",
+        "behavior": "Davranış",
+        "shortcuts": "Kısayollar",
+        "blacklist": "Kara Liste",
+        "about": "Hakkında"
+    },
+    "settings.general": {
+        "launchAtLogin": "Oturum Açıldığında Başlat",
+        "hideDock": "Çalışırken macOS Dock'u Gizle",
+        "language": "Dil"
+    },
+    "settings.appearance": {
+        "backgroundColor": "Arkaplan Rengi",
+        "opacity": "Saydamlık",
+        "iconAlignment": "İkon Hizalama",
+        "alignment.left": "Sol",
+        "alignment.center": "Orta",
+        "itemWidth": "Öğe Genişliği",
+        "minItemWidth": "Minimum Öğe Genişliği",
+        "showClock": "Saati Göster"
+    },
+    "settings.behavior": {
+        "groupWindows": "Pencereleri Uygulamaya Göre Grupla",
+        "clickBehavior": "Tıklama Davranışı",
+        "clickBehavior.minimize": "Küçült",
+        "clickBehavior.hide": "Gizle",
+        "showThumbnails": "Üzerine Gelindiğinde Önizleme Göster",
+        "autoResize": "Pencereleri Taskbar Üstünde Otomatik Boyutlandır",
+        "middleClickClose": "Orta Tuşla Pencere Kapat",
+        "showBadges": "Uygulama Bildirim Rozetlerini Göster",
+        "currentMonitorOnly": "Sadece Mevcut Monitördeki Pencereleri Göster"
+    },
+    "settings.shortcuts": {
+        "description": "Klavye kısayolları ile hızlı erişim sağlayabilirsiniz.",
+        "title": "KLAVYE KISAYOLLARI",
+        "undefined": "Tanımsız",
+        "recording": "Tuşlara basın...",
+        "hint1": "• Kısayol tanımlamak için kutuya tıklayın ve tuş kombinasyonuna basın",
+        "hint2": "• Kısayolu kaldırmak için ✕ butonuna tıklayın",
+        "hint3": "• En az bir değiştirici tuş (⌘, ⌥, ⌃, ⇧) kullanılmalıdır"
+    },
+    "action": {
+        "lockScreen": "Ekranı Kilitle",
+        "showDesktop": "Masaüstünü Göster",
+        "showStartMenu": "Başlat Menüsü",
+        "sleepDisplay": "Ekranı Uyut"
+    },
+    "settings.blacklist": {
+        "description": "Kara listeye eklenen uygulamalar görev çubuğunda görünmez.",
+        "current": "KARA LİSTEDEKİ UYGULAMALAR",
+        "add": "UYGULAMA EKLE",
+        "clear": "Tüm Listeyi Temizle",
+        "remove": "Kaldır"
+    },
+    "about": {
+        "version": "Sürüm",
+        "description": "macOS için Windows tarzı görev çubuğu",
+        "reset": "Varsayılanlara Sıfırla"
+    },
+    "preview": {
+        "minimized": "Küçültülmüş"
+    },
+    "accessibility": {
+        "required": "Erişilebilirlik İzni Gerekli",
+        "description": "MacDock'un pencereleri yönetebilmesi için Erişilebilirlik izni gerekli.\n\nSistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik bölümünden MacDock'u ekleyin ve etkinleştirin.",
+        "openSettings": "Ayarları Aç",
+        "later": "Daha Sonra"
+    }
+}

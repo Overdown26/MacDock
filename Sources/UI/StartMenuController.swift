@@ -1,0 +1,114 @@
+import SwiftUI
+import AppKit
+
+/// Custom panel that can become key for keyboard input
+class StartMenuPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+}
+
+/// Controller for managing the Start Menu window
+class StartMenuController {
+    static let shared = StartMenuController()
+    
+    private var startMenuWindow: NSPanel?
+    private var globalClickMonitor: Any?
+    private var localClickMonitor: Any?
+    
+    var isOpen: Bool {
+        return startMenuWindow != nil
+    }
+    
+    private init() {}
+    
+    func toggle(near screen: NSScreen, taskbarHeight: CGFloat) {
+        if isOpen {
+            close()
+        } else {
+            open(near: screen, taskbarHeight: taskbarHeight)
+        }
+    }
+    
+    func open(near screen: NSScreen, taskbarHeight: CGFloat) {
+        guard startMenuWindow == nil else { return }
+        
+        // Create start menu content
+        let contentView = StartMenuView(
+            dockApps: DockManager.shared.getPinnedApps(),
+            onClose: { [weak self] in self?.close() }
+        )
+        
+        // Create panel that accepts keyboard input
+        let panel = StartMenuPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 580, height: 520),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.contentView = NSHostingView(rootView: contentView)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.level = .floating
+        panel.hasShadow = true
+        panel.isFloatingPanel = true
+        panel.becomesKeyOnlyIfNeeded = false
+        
+        // Position at bottom left of screen, above taskbar
+        let screenFrame = screen.frame
+        panel.setFrameOrigin(NSPoint(
+            x: screenFrame.minX + 8,
+            y: screenFrame.minY + taskbarHeight + 8
+        ))
+        
+        panel.makeKeyAndOrderFront(nil)
+        startMenuWindow = panel
+        
+        // Setup click monitors to close menu when clicking outside
+        setupClickMonitors()
+    }
+    
+    func close() {
+        // Remove monitors first
+        removeClickMonitors()
+        
+        // Close and release window
+        startMenuWindow?.orderOut(nil)
+        startMenuWindow = nil
+    }
+    
+    private func setupClickMonitors() {
+        // Global monitor: clicks outside our app
+        globalClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            self?.close()
+        }
+        
+        // Local monitor: clicks within our app but outside start menu
+        localClickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+            guard let self = self, let menuWindow = self.startMenuWindow else {
+                return event
+            }
+            
+            // Get click location in screen coordinates
+            let screenLocation = NSEvent.mouseLocation
+            
+            // Close if click is outside the start menu window
+            if !menuWindow.frame.contains(screenLocation) {
+                self.close()
+            }
+            
+            // Always pass the event through
+            return event
+        }
+    }
+    
+    private func removeClickMonitors() {
+        if let monitor = globalClickMonitor {
+            NSEvent.removeMonitor(monitor)
+            globalClickMonitor = nil
+        }
+        if let monitor = localClickMonitor {
+            NSEvent.removeMonitor(monitor)
+            localClickMonitor = nil
+        }
+    }
+}

@@ -1,0 +1,107 @@
+{
+    "_meta": {
+        "name": "English",
+        "code": "en",
+        "author": "MacDock Team",
+        "version": "1.0"
+    },
+    "app": {
+        "name": "MacDock",
+        "settings": "Settings",
+        "quit": "Quit MacDock"
+    },
+    "taskbar": {
+        "pinToTaskbar": "Pin to Taskbar",
+        "unpinFromTaskbar": "Unpin from Taskbar",
+        "addToTray": "Add to Tray",
+        "removeFromTray": "Remove from Tray",
+        "addToBlacklist": "Hide from Taskbar",
+        "close": "Close",
+        "closeAll": "Close All Windows",
+        "showDesktop": "Show Desktop"
+    },
+    "startMenu": {
+        "title": "Start",
+        "search": "Search...",
+        "allApps": "All Applications",
+        "back": "Back",
+        "launch": "Launch"
+    },
+    "power": {
+        "sleep": "Sleep",
+        "restart": "Restart",
+        "shutdown": "Shut Down",
+        "lock": "Lock Screen",
+        "logout": "Log Out"
+    },
+    "settings": {
+        "general": "General",
+        "appearance": "Appearance",
+        "behavior": "Behavior",
+        "shortcuts": "Shortcuts",
+        "blacklist": "Blacklist",
+        "about": "About"
+    },
+    "settings.general": {
+        "launchAtLogin": "Launch at Login",
+        "hideDock": "Hide macOS Dock while running",
+        "language": "Language"
+    },
+    "settings.appearance": {
+        "backgroundColor": "Background Color",
+        "opacity": "Opacity",
+        "iconAlignment": "Icon Alignment",
+        "alignment.left": "Left",
+        "alignment.center": "Center",
+        "itemWidth": "Item Width",
+        "minItemWidth": "Minimum Item Width",
+        "showClock": "Show Clock"
+    },
+    "settings.behavior": {
+        "groupWindows": "Group Windows by Application",
+        "clickBehavior": "Click Behavior",
+        "clickBehavior.minimize": "Minimize",
+        "clickBehavior.hide": "Hide",
+        "showThumbnails": "Show Window Thumbnails on Hover",
+        "autoResize": "Auto-resize Windows Above Taskbar",
+        "middleClickClose": "Middle-click to Close Windows",
+        "showBadges": "Show App Notification Badges",
+        "currentMonitorOnly": "Show Windows on Current Monitor Only"
+    },
+    "settings.shortcuts": {
+        "description": "Use keyboard shortcuts for quick access.",
+        "title": "KEYBOARD SHORTCUTS",
+        "undefined": "Not set",
+        "recording": "Press keys...",
+        "hint1": "• Click the box and press a key combination to set a shortcut",
+        "hint2": "• Click ✕ to remove a shortcut",
+        "hint3": "• At least one modifier key (⌘, ⌥, ⌃, ⇧) is required"
+    },
+    "action": {
+        "lockScreen": "Lock Screen",
+        "showDesktop": "Show Desktop",
+        "showStartMenu": "Start Menu",
+        "sleepDisplay": "Sleep Display"
+    },
+    "settings.blacklist": {
+        "description": "Blacklisted apps won't appear in the taskbar.",
+        "current": "BLACKLISTED APPS",
+        "add": "ADD APPLICATION",
+        "clear": "Clear All",
+        "remove": "Remove"
+    },
+    "about": {
+        "version": "Version",
+        "description": "A Windows-style taskbar for macOS",
+        "reset": "Reset to Defaults"
+    },
+    "preview": {
+        "minimized": "Minimized"
+    },
+    "accessibility": {
+        "required": "Accessibility Permission Required",
+        "description": "MacDock needs Accessibility permission to manage windows.\n\nGo to System Settings → Privacy & Security → Accessibility and add MacDock.",
+        "openSettings": "Open Settings",
+        "later": "Later"
+    }
+}
