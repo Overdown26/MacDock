@@ -1,69 +1,88 @@
 import SwiftUI
 import AppKit
 
-/// One cell of the month grid
-struct CalendarDay: Identifiable, Equatable {
-    let date: Date
-    let number: Int
-    let isInMonth: Bool
-    var id: Date { date }
+/// The calendar is one long column of weeks, ten years either side of today
+struct WeekList {
+    static let reach = 520
+
+    let calendar: Calendar
+    /// First day of the week that holds the 1st of the current month
+    private let origin: Date
+
+    init(today: Date, calendar: Calendar) {
+        self.calendar = calendar
+        origin = Self.weekStart(Self.monthStart(today, calendar), calendar)
+    }
+
+    var indices: Range<Int> { 0..<(2 * Self.reach + 1) }
+
+    /// Row where the current month begins
+    var currentIndex: Int { Self.reach }
+
+    func days(at index: Int) -> [Date] {
+        let start = calendar.date(byAdding: .day, value: 7 * (index - Self.reach), to: origin) ?? origin
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+    }
+
+    /// The month on screen when `index` is the top row: that of the middle of the third row
+    func month(forTopRow index: Int) -> Date {
+        let row = min(max(index + 2, indices.lowerBound), indices.upperBound - 1)
+        return Self.monthStart(days(at: row)[3], calendar)
+    }
+
+    /// Row where a month begins, so that it can be scrolled to the top
+    func row(ofMonth month: Date) -> Int {
+        let start = Self.weekStart(Self.monthStart(month, calendar), calendar)
+        let days = calendar.dateComponents([.day], from: origin, to: start).day ?? 0
+        return min(max(Self.reach + Int((Double(days) / 7).rounded()), indices.lowerBound), indices.upperBound - 1)
+    }
+
+    private static func monthStart(_ date: Date, _ calendar: Calendar) -> Date {
+        calendar.dateInterval(of: .month, for: date)?.start ?? date
+    }
+
+    private static func weekStart(_ date: Date, _ calendar: Calendar) -> Date {
+        let back = (calendar.component(.weekday, from: date) - calendar.firstWeekday + 7) % 7
+        return calendar.date(byAdding: .day, value: -back, to: date) ?? date
+    }
 }
 
-enum MonthGrid {
-    /// Six full weeks starting on the calendar's first weekday, as in the Windows flyout
-    static func days(containing date: Date, calendar: Calendar) -> [CalendarDay] {
-        guard let month = calendar.dateInterval(of: .month, for: date) else { return [] }
-        let weekday = calendar.component(.weekday, from: month.start)
-        let leading = (weekday - calendar.firstWeekday + 7) % 7
-        guard let first = calendar.date(byAdding: .day, value: -leading, to: month.start) else { return [] }
-        return (0..<42).compactMap { offset in
-            guard let day = calendar.date(byAdding: .day, value: offset, to: first) else { return nil }
-            return CalendarDay(date: day, number: calendar.component(.day, from: day),
-                               isInMonth: calendar.isDate(day, equalTo: month.start, toGranularity: .month))
+/// Reports how far the weeks have been scrolled. Before macOS 15 the title does not follow.
+private struct ScrollOffsetReader: ViewModifier {
+    let onChange: (CGFloat) -> Void
+
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }) { _, offset in
+                onChange(offset)
+            }
+        } else {
+            content
         }
-    }
-}
-
-/// Turns scrolling into whole months. Fingers moving up (content scrolling down) goes forward.
-struct MonthScroller {
-    /// Trackpad travel, in points, for one month
-    static let distance: CGFloat = 50
-    private var travelled: CGFloat = 0
-
-    /// A new gesture starts from zero
-    mutating func reset() { travelled = 0 }
-
-    /// Months to move for this event; `precise` is a trackpad, otherwise a mouse wheel notch
-    mutating func months(for deltaY: CGFloat, precise: Bool) -> Int {
-        guard precise else { return deltaY < 0 ? 1 : (deltaY > 0 ? -1 : 0) }
-        travelled += deltaY
-        let steps = Int(travelled / Self.distance)
-        travelled -= CGFloat(steps) * Self.distance
-        return -steps
-    }
-}
-
-final class CalendarModel: ObservableObject {
-    @Published var shown = Date()
-
-    func move(months: Int) {
-        shown = Calendar(identifier: .gregorian).date(byAdding: .month, value: months, to: shown) ?? shown
     }
 }
 
 struct CalendarView: View {
     static let width: CGFloat = 320
+    private static let rowHeight: CGFloat = 40
+    private static let visibleRows = 6
 
-    @ObservedObject var model: CalendarModel
+    @State private var topRow = WeekList.reach
 
-    private let calendar: Calendar = {
+    private let calendar: Calendar
+    private let weeks: WeekList
+
+    init() {
         var c = Calendar(identifier: .gregorian)
         c.locale = Locale(identifier: "en_US_POSIX")
         c.firstWeekday = 1 // Sunday, the Windows default in English
-        return c
-    }()
+        calendar = c
+        weeks = WeekList(today: Date(), calendar: c)
+    }
 
     var body: some View {
+        let month = weeks.month(forTopRow: topRow)
+
         VStack(spacing: 0) {
             Text(format(Date(), "EEEE, MMMM d"))
                 .font(Win11.font(14))
@@ -72,42 +91,55 @@ struct CalendarView: View {
 
             Divider()
 
-            HStack(spacing: 4) {
-                Button { model.shown = Date() } label: {
-                    Text(format(model.shown, "MMMM yyyy")).font(Win11.font(14)).fontWeight(.semibold)
-                }
-                .buttonStyle(.plain)
-                .help("Go to today")
-                Spacer()
-                arrow("chevron.up", "Previous month", -1)
-                arrow("chevron.down", "Next month", 1)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
-
-            // Plain stacks: the panel is sized from this view, and a lazy grid reports too little
-            VStack(spacing: 2) {
-                HStack(spacing: 2) {
-                    ForEach(["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"], id: \.self) { name in
-                        Text(name).font(Win11.font(12)).fontWeight(.semibold).frame(width: 40, height: 28)
+            ScrollViewReader { scroller in
+                VStack(spacing: 0) {
+                    HStack(spacing: 4) {
+                        Button { scroll(scroller, to: weeks.currentIndex) } label: {
+                            Text(format(month, "MMMM yyyy")).font(Win11.font(14)).fontWeight(.semibold)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Go to today")
+                        Spacer()
+                        arrow("chevron.up", "Previous month", scroller, month, -1)
+                        arrow("chevron.down", "Next month", scroller, month, 1)
                     }
-                }
-                let days = MonthGrid.days(containing: model.shown, calendar: calendar)
-                ForEach(Array(stride(from: 0, to: days.count, by: 7)), id: \.self) { start in
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
+                    .padding(.bottom, 6)
+
                     HStack(spacing: 2) {
-                        ForEach(days[start..<min(start + 7, days.count)]) { day in
-                            cell(day)
+                        ForEach(["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"], id: \.self) { name in
+                            Text(name).font(Win11.font(12)).fontWeight(.semibold).frame(width: 40, height: 28)
                         }
                     }
+
+                    // One long page: it follows the fingers and coasts like any other scroll
+                    ScrollView(.vertical, showsIndicators: false) {
+                        LazyVStack(spacing: 0) {
+                            ForEach(weeks.indices, id: \.self) { index in
+                                HStack(spacing: 2) {
+                                    ForEach(weeks.days(at: index), id: \.self) { day in
+                                        cell(day, month: month)
+                                    }
+                                }
+                                .frame(height: Self.rowHeight)
+                                .id(index)
+                            }
+                        }
+                    }
+                    .frame(height: Self.rowHeight * CGFloat(Self.visibleRows))
+                    .modifier(ScrollOffsetReader { offset in
+                        let row = Int((offset / Self.rowHeight).rounded())
+                        if row != topRow { topRow = row }
+                    })
+                    .onAppear { scroller.scrollTo(weeks.currentIndex, anchor: .top) }
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.bottom, 8)
         }
         .foregroundColor(Win11.text)
         .frame(width: Self.width)
-        .background(Win11.bar.opacity(0.88))
-        .background(.regularMaterial)
+        .background(Win11.bar)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Win11.barBorder, lineWidth: 1))
         .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
@@ -116,19 +148,27 @@ struct CalendarView: View {
         .onExitCommand { CalendarController.shared.close() }
     }
 
-    private func cell(_ day: CalendarDay) -> some View {
-        let isToday = calendar.isDateInToday(day.date)
-        return Text("\(day.number)")
+    private func cell(_ day: Date, month: Date) -> some View {
+        let isToday = calendar.isDateInToday(day)
+        let inMonth = calendar.isDate(day, equalTo: month, toGranularity: .month)
+        return Text("\(calendar.component(.day, from: day))")
             .font(Win11.font(13))
-            .foregroundColor(isToday ? .white : (day.isInMonth ? Win11.text : Win11.idleIndicator))
+            .foregroundColor(isToday ? .white : (inMonth ? Win11.text : Win11.idleIndicator))
             .frame(width: 36, height: 36)
             .background(Circle().fill(isToday ? Win11.accent : Color.clear))
-            .frame(width: 40, height: 38)
+            .frame(width: 40)
     }
 
-    private func arrow(_ symbol: String, _ help: String, _ months: Int) -> some View {
+    private func scroll(_ scroller: ScrollViewProxy, to row: Int) {
+        withAnimation(.easeInOut(duration: 0.25)) { scroller.scrollTo(row, anchor: .top) }
+    }
+
+    private func arrow(_ symbol: String, _ help: String, _ scroller: ScrollViewProxy,
+                       _ month: Date, _ step: Int) -> some View {
         Button {
-            model.move(months: months)
+            if let target = calendar.date(byAdding: .month, value: step, to: month) {
+                scroll(scroller, to: weeks.row(ofMonth: target))
+            }
         } label: {
             Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
                 .frame(width: 30, height: 28).contentShape(Rectangle())
@@ -150,26 +190,13 @@ final class CalendarController {
     static let shared = CalendarController()
 
     private let flyout = Flyout()
-    private var scroller = MonthScroller()
 
     private init() {}
 
     func toggle(on screen: NSScreen) {
         guard flyout.shouldOpen() else { return }
         EjectController.shared.close()
-        let model = CalendarModel()
-        flyout.open(CalendarView(model: model), on: screen)
-
-        // Two-finger swipe (or mouse wheel) over the calendar moves between months
-        scroller.reset()
-        if let scroll = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel, handler: { [weak self] event in
-            guard let self = self, event.window === self.flyout.panel else { return event }
-            guard event.momentumPhase.isEmpty else { return nil } // no coasting past the month
-            if event.phase.contains(.began) { self.scroller.reset() }
-            let months = self.scroller.months(for: event.scrollingDeltaY, precise: event.hasPreciseScrollingDeltas)
-            if months != 0 { model.move(months: months) }
-            return nil
-        }) { flyout.addMonitor(scroll) }
+        flyout.open(CalendarView(), on: screen)
     }
 
     func close() {
