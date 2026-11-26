@@ -104,7 +104,7 @@ struct TaskbarView: View {
     private func centerGroup(width: CGFloat) -> some View {
         let list = entries
         let slot = Win11.buttonSize + Win11.spacing
-        let rightSide: CGFloat = 260
+        let rightSide: CGFloat = 200
         let fixed = 2 * slot // Task View and the Command button
         let available = width - fixed - rightSide - 16
         let itemWidth = min(Win11.buttonSize, max(28, available / CGFloat(max(list.count, 1)) - Win11.spacing))
@@ -161,7 +161,9 @@ struct TaskbarView: View {
             SystemStatusSection()
             
             if settings.showClock {
-                ClockSection(time: currentTime, date: currentDate)
+                ClockSection(time: currentTime, date: currentDate) {
+                    CalendarController.shared.toggle(on: screen)
+                }
             }
             
             ShowDesktopButton()
@@ -395,17 +397,22 @@ struct TrayAppButton: View {
 struct ClockSection: View {
     let time: String
     let date: String
+    let onTap: () -> Void
     
     var body: some View {
-        VStack(alignment: .trailing, spacing: 1) {
-            Text(time)
-            Text(date)
+        Button(action: onTap) {
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(time)
+                Text(date)
+            }
+            .font(Win11.font(12))
+            .foregroundColor(Win11.text)
+            .fixedSize()
+            .padding(.horizontal, 8)
+            .modifier(Win11Button(width: 84))
         }
-        .font(Win11.font(12))
-        .foregroundColor(Win11.text)
-        .fixedSize()
-        .padding(.horizontal, 8)
-        .modifier(Win11Button(width: 84))
+        .buttonStyle(.plain)
+        .help("Date and time")
     }
 }
 
