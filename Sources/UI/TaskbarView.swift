@@ -107,7 +107,7 @@ struct TaskbarView: View {
         let list = entries
         let slot = Win11.buttonSize + Win11.spacing
         let rightSide: CGFloat = 280
-        let fixed = 2 * slot // Task View and the Command button
+        let fixed = slot // the Command button
         let available = width - fixed - rightSide - 16
         let itemWidth = min(Win11.buttonSize, max(28, available / CGFloat(max(list.count, 1)) - Win11.spacing))
         
@@ -116,7 +116,6 @@ struct TaskbarView: View {
         let movableApps = movable.map(appId).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         
         return HStack(spacing: Win11.spacing) {
-            TaskViewButton()
             StartButton(onTap: toggleStartMenu)
             ForEach(movable) { entry in
                 entryView(entry, width: itemWidth)
@@ -323,22 +322,6 @@ struct StartButton: View {
                 NSApplication.shared.terminate(nil)
             }
         }
-    }
-}
-
-// MARK: - Task View
-
-/// Windows' Task View corresponds to Mission Control
-struct TaskViewButton: View {
-    var body: some View {
-        Button {
-            NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Mission Control.app"))
-        } label: {
-            Image(systemName: "rectangle.on.rectangle").font(.system(size: 17))
-                .foregroundColor(Win11.text).win11Button()
-        }
-        .buttonStyle(.plain)
-        .help("Task View")
     }
 }
 
