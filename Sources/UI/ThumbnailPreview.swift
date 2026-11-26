@@ -16,7 +16,7 @@ struct ThumbnailPreview: View {
             // App name header
             Text(appName)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(.white)
+                .foregroundColor(.primary)
                 .padding(.horizontal, 8)
                 .padding(.top, 4)
             
@@ -40,14 +40,8 @@ struct ThumbnailPreview: View {
                 .padding(.bottom, 6)
             }
         }
-        .frame(width: calculateWidth(), height: 160)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.black.opacity(0.85))
-                .background(.ultraThinMaterial)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-        )
-        .shadow(color: .black.opacity(0.3), radius: 10, y: 5)
+        .frame(width: calculateWidth(), height: 180)
+        .macGlass(cornerRadius: MacStyle.panelCorner - 6)
     }
     
     private func calculateWidth() -> CGFloat {
@@ -81,8 +75,8 @@ struct WindowThumbnail: View {
                 ZStack(alignment: .topTrailing) {
                     if isMinimized {
                         // Minimized window - show app icon with overlay
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(Color.white.opacity(0.05))
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(MacStyle.hover)
                             .frame(width: 180, height: 120)
                             .overlay(
                                 VStack(spacing: 8) {
@@ -98,7 +92,7 @@ struct WindowThumbnail: View {
                                         Text(L("preview.minimized"))
                                             .font(.caption)
                                     }
-                                    .foregroundColor(.white.opacity(0.6))
+                                    .foregroundColor(.secondary)
                                 }
                             )
                     } else if let thumbnail = thumbnail {
@@ -107,11 +101,11 @@ struct WindowThumbnail: View {
                             .aspectRatio(contentMode: .fill)
                             .frame(width: 180, height: 120)
                             .clipped()
-                            .cornerRadius(6)
+                            .cornerRadius(10)
                     } else {
                         // Placeholder while loading
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(Color.white.opacity(0.1))
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(MacStyle.hover)
                             .frame(width: 180, height: 120)
                             .overlay(
                                 ProgressView()
@@ -135,15 +129,15 @@ struct WindowThumbnail: View {
                 // Window title
                 Text(window.title)
                     .font(.system(size: 11))
-                    .foregroundColor(.white)
+                    .foregroundColor(.primary)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(width: 180)
             }
             .padding(6)
             .background(
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(isHovered ? Color.white.opacity(0.15) : Color.clear)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(isHovered ? MacStyle.selected : Color.clear)
             )
         }
         .buttonStyle(.plain)
@@ -264,7 +258,7 @@ class ThumbnailPreviewController {
             panel.backgroundColor = .clear
             // Use same high level as taskbar to ensure visibility
             panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.screenSaverWindow)) - 1)
-            panel.hasShadow = true
+            panel.hasShadow = false
             panel.animationBehavior = .utilityWindow
             panel.hidesOnDeactivate = false
             panel.collectionBehavior = [.canJoinAllSpaces, .stationary]

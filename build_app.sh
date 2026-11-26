@@ -39,11 +39,14 @@ echo "APPL????" > .build/MacDock.app/Contents/PkgInfo
 # Set permissions
 chmod +x .build/MacDock.app/Contents/MacOS/MacDock
 
-# Code sign with entitlements (ad-hoc but with consistent identifier)
+# Sign with your Apple Development certificate if there is one: macOS then keeps the
+# Accessibility permission across builds. Otherwise sign ad-hoc.
+IDENTITY="${CODESIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')}"
+IDENTITY="${IDENTITY:--}"
 if [ -f MacDock.entitlements ]; then
-    codesign --force --deep --sign - --entitlements MacDock.entitlements --identifier "com.macdock.app" .build/MacDock.app
+    codesign --force --deep --sign "$IDENTITY" --entitlements MacDock.entitlements --identifier "com.macdock.app" .build/MacDock.app
 else
-    codesign --force --deep --sign - --identifier "com.macdock.app" .build/MacDock.app
+    codesign --force --deep --sign "$IDENTITY" --identifier "com.macdock.app" .build/MacDock.app
 fi
 
 echo "✅ MacDock.app built successfully!"

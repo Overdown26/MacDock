@@ -14,6 +14,7 @@ class StartMenuController {
     private var startMenuWindow: NSPanel?
     private var globalClickMonitor: Any?
     private var localClickMonitor: Any?
+    private var closedAt = Date.distantPast
     
     var isOpen: Bool {
         return startMenuWindow != nil
@@ -24,7 +25,8 @@ class StartMenuController {
     func toggle(near screen: NSScreen, taskbarHeight: CGFloat) {
         if isOpen {
             close()
-        } else {
+        } else if Date().timeIntervalSince(closedAt) > 0.4 {
+            // The click that just closed the menu must not open it again
             open(near: screen, taskbarHeight: taskbarHeight)
         }
     }
@@ -40,7 +42,8 @@ class StartMenuController {
         
         // Create panel that accepts keyboard input
         let panel = StartMenuPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 580, height: 520),
+            contentRect: NSRect(x: 0, y: 0, width: 580 + 2 * MacStyle.panelMargin,
+                                height: 520 + 2 * MacStyle.panelMargin),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -49,15 +52,15 @@ class StartMenuController {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.level = .floating
-        panel.hasShadow = true
+        panel.hasShadow = false
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = false
         
         // Position at bottom left of screen, above taskbar
         let screenFrame = screen.frame
         panel.setFrameOrigin(NSPoint(
-            x: screenFrame.minX + 8,
-            y: screenFrame.minY + taskbarHeight + 8
+            x: screenFrame.minX + 8 - MacStyle.panelMargin,
+            y: screenFrame.minY + taskbarHeight + 8 - MacStyle.panelMargin
         ))
         
         panel.makeKeyAndOrderFront(nil)
@@ -68,6 +71,8 @@ class StartMenuController {
     }
     
     func close() {
+        if startMenuWindow != nil { closedAt = Date() }
+        
         // Remove monitors first
         removeClickMonitors()
         

@@ -175,7 +175,7 @@ final class SwitcherController {
                                           backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = false
         panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.screenSaverWindow)))
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.hidesOnDeactivate = false
@@ -214,20 +214,20 @@ struct SwitcherView: View {
                     }
                     Text(window.title)
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(.white)
+                        .foregroundColor(.primary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
                 .padding(8)
                 .frame(width: Self.cellWidth, height: 92)
-                .background(RoundedRectangle(cornerRadius: 6)
-                    .fill(Color.white.opacity(index == model.selection ? 0.22 : 0)))
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(index == model.selection ? MacStyle.selected : Color.clear))
                 .contentShape(Rectangle())
                 .onTapGesture { onChoose(index) }
             }
         }
         .padding(12)
         .fixedSize()
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.82)))
+        .macGlass(cornerRadius: MacStyle.panelCorner)
     }
 }

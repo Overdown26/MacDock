@@ -50,12 +50,13 @@ struct TaskbarItemView: View {
                 if itemWidth > 70 {
                     Text(item.displayName)
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(isHovered ? .white : .white.opacity(0.9))
+                        .foregroundColor(.primary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
             }
             .frame(width: itemWidth, height: 44)
+            .contentShape(Rectangle())
             .background(
                 GeometryReader { geo in
                     Color.clear.onAppear {
@@ -66,8 +67,9 @@ struct TaskbarItemView: View {
                 }
             )
             .background(
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: MacStyle.itemCorner, style: .continuous)
                     .fill(backgroundColor)
+                    .padding(.vertical, 6)
             )
         }
         .buttonStyle(.plain)
@@ -101,10 +103,10 @@ struct TaskbarItemView: View {
     
     private var backgroundColor: Color {
         if isHovered {
-            return Color.white.opacity(0.18)
+            return MacStyle.hover
         }
         if isItemActive {
-            return Color.white.opacity(0.22)
+            return MacStyle.selected
         }
         return Color.clear
     }

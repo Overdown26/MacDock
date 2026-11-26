@@ -22,12 +22,9 @@ struct TaskbarView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                // Background layer
-                taskbarBackground
-                
                 HStack(spacing: 0) {
                     // Left section: Start + Pinned apps
-                    HStack(spacing: 0) {
+                    HStack(spacing: 2) {
                         StartButton(onTap: toggleStartMenu)
                         
                         // Pinned apps
@@ -44,18 +41,17 @@ struct TaskbarView: View {
                             }
                         }
                         
-                        // Divider between pinned and running apps
-                        if !pinnedAppsManager.pinnedApps.isEmpty && !taskbarItems.isEmpty {
-                            TaskbarDivider()
-                        }
                     }
+                    .modifier(TaskbarGroup())
                     
                     // Center section: Running apps (alignment controlled by setting)
                     if settings.iconAlignment == .center {
-                        Spacer()
+                        Spacer(minLength: 6)
+                    } else {
+                        Spacer().frame(width: 6)
                     }
                     
-                    HStack(spacing: 0) {
+                    HStack(spacing: 2) {
                         ForEach(taskbarItems) { item in
                             TaskbarItemView(
                                 item: item,
@@ -67,8 +63,9 @@ struct TaskbarView: View {
                             .frame(width: calculateItemWidth(containerWidth: geometry.size.width))
                         }
                     }
+                    .modifier(TaskbarGroup(isVisible: !taskbarItems.isEmpty))
                     
-                    Spacer()
+                    Spacer(minLength: 6)
                     
                     // Right section: Tray + Trash + Clock + Show Desktop
                     HStack(spacing: 0) {
@@ -88,8 +85,9 @@ struct TaskbarView: View {
                         
                         ShowDesktopButton()
                     }
+                    .modifier(TaskbarGroup())
                 }
-                .padding(.horizontal, 4)
+                .padding(.horizontal, 6)
                 .contentShape(Rectangle()) // Make empty area clickable
                 .contextMenu {
                     Button("Settings") {
@@ -230,18 +228,12 @@ struct TaskbarView: View {
         }
     }
     
-    private var taskbarBackground: some View {
-        settings.backgroundColor
-            .opacity(settings.backgroundOpacity)
-            .background(.ultraThinMaterial)
-    }
-    
     // MARK: - Layout Calculations
     
     private func calculateItemWidth(containerWidth: CGFloat) -> CGFloat {
         // Calculate space used by pinned apps and other elements
         let pinnedAppsWidth = CGFloat(pinnedAppsManager.pinnedApps.count) * 50.0 // Approximate pinned app width
-        let reservedWidth: CGFloat = 250 + pinnedAppsWidth // Start button, tray, clock, divider
+        let reservedWidth: CGFloat = 300 + pinnedAppsWidth // Start button, tray, clock, divider
         let availableWidth = max(containerWidth - reservedWidth, 100)
         
         let itemCount = CGFloat(max(taskbarItems.count, 1))
@@ -284,6 +276,37 @@ struct TaskbarView: View {
     }
 }
 
+// MARK: - Glass group
+
+/// A floating glass capsule holding related items
+struct TaskbarGroup: ViewModifier {
+    var isVisible = true
+    
+    func body(content: Content) -> some View {
+        if isVisible {
+            content
+                .padding(.horizontal, 6)
+                .frame(height: 44) // full height stays clickable
+                .background(
+                    Color.clear
+                        .frame(height: MacStyle.barHeight)
+                        .macGlass(cornerRadius: MacStyle.barCorner)
+                )
+                .modifier(TaskbarForeground())
+        }
+    }
+}
+
+/// Text and symbols follow the same appearance as the glass behind them
+private struct TaskbarForeground: ViewModifier {
+    @ObservedObject private var settings = SettingsManager.shared
+    @Environment(\.colorScheme) private var systemScheme
+    
+    func body(content: Content) -> some View {
+        content.environment(\.colorScheme, MacStyle.scheme(for: settings, system: systemScheme))
+    }
+}
+
 // MARK: - Start Button
 
 struct StartButton: View {
@@ -294,7 +317,7 @@ struct StartButton: View {
         Button(action: onTap) {
             Image(systemName: "square.grid.2x2.fill")
                 .font(.system(size: 20, weight: .medium))
-                .foregroundColor(isHovered ? .white : .white.opacity(0.85))
+                .foregroundColor(isHovered ? .primary : .primary.opacity(0.85))
                 .scaleEffect(isHovered ? 1.1 : 1.0)
         }
         .buttonStyle(.plain)
@@ -321,7 +344,7 @@ struct StartButton: View {
 struct TaskbarDivider: View {
     var body: some View {
         Rectangle()
-            .fill(Color.white.opacity(0.2))
+            .fill(Color.primary.opacity(0.15))
             .frame(width: 1, height: 24)
             .padding(.horizontal, 2)
     }
@@ -398,11 +421,11 @@ struct ClockSection: View {
     var body: some View {
         VStack(spacing: 0) {
             Text(time)
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .foregroundColor(isHovered ? .white : .white.opacity(0.95))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(.primary)
             Text(date)
-                .font(.system(size: 10, weight: .medium, design: .rounded))
-                .foregroundColor(.white.opacity(0.6))
+                .font(.system(size: 10))
+                .foregroundColor(.secondary)
         }
         .padding(.horizontal, 8)
         .scaleEffect(isHovered ? 1.02 : 1.0)
@@ -426,7 +449,7 @@ struct TrashButton: View {
             ZStack(alignment: .topTrailing) {
                 Image(systemName: trashCount > 0 ? "trash.fill" : "trash")
                     .font(.system(size: 18, weight: .medium))
-                    .foregroundColor(isHovered ? .white : .white.opacity(0.8))
+                    .foregroundColor(isHovered ? .primary : .primary.opacity(0.8))
                     .scaleEffect(isHovered ? 1.1 : 1.0)
                 
                 // Trash count badge
@@ -501,9 +524,9 @@ struct ShowDesktopButton: View {
     var body: some View {
         Button(action: showDesktop) {
             Rectangle()
-                .fill(isHovered ? Color.white.opacity(0.3) : Color.white.opacity(0.1))
-                .frame(width: 6, height: 32)
-                .cornerRadius(3)
+                .fill(isHovered ? Color.primary.opacity(0.35) : Color.primary.opacity(0.18))
+                .frame(width: 5, height: 22)
+                .cornerRadius(2.5)
         }
         .buttonStyle(.plain)
         .frame(height: 44)

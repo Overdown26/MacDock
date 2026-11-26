@@ -30,12 +30,9 @@ struct StartMenuView: View {
             }
         }
         .frame(width: 580, height: 520)
-        .background(
-            settings.backgroundColor
-                .opacity(settings.backgroundOpacity)
-                .background(.ultraThinMaterial)
-        )
-        .cornerRadius(12)
+        .clipShape(RoundedRectangle(cornerRadius: MacStyle.panelCorner, style: .continuous))
+        .macGlass(cornerRadius: MacStyle.panelCorner)
+        .padding(MacStyle.panelMargin)
         .onAppear {
             loadAllApps() // Load apps on appear
         }
@@ -48,11 +45,11 @@ struct StartMenuView: View {
                 Text(L("startMenu.title"))
                     .font(.title2)
                     .fontWeight(.bold)
-                    .foregroundColor(.white)
+                    .foregroundColor(.primary)
                 Spacer()
                 Button(action: onClose) {
                     Image(systemName: "xmark")
-                        .foregroundColor(.white.opacity(0.7))
+                        .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
             }
@@ -61,20 +58,19 @@ struct StartMenuView: View {
             // Search bar
             HStack {
                 Image(systemName: "magnifyingglass")
-                    .foregroundColor(.white.opacity(0.5))
+                    .foregroundColor(.secondary)
                 ZStack(alignment: .leading) {
                     if searchText.isEmpty {
                         Text(L("startMenu.search"))
-                            .foregroundColor(.white.opacity(0.4))
+                            .foregroundColor(.secondary)
                     }
                     TextField("", text: $searchText)
                         .textFieldStyle(.plain)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primary)
                 }
             }
             .padding(10)
-            .background(Color.white.opacity(0.1))
-            .cornerRadius(8)
+            .background(MacStyle.hover, in: Capsule())
             .padding(.horizontal)
             
             // All apps button
@@ -85,16 +81,15 @@ struct StartMenuView: View {
                     Spacer()
                     Image(systemName: "chevron.right")
                 }
-                .foregroundColor(.white)
+                .foregroundColor(.primary)
                 .padding()
-                .background(Color.white.opacity(0.05))
-                .cornerRadius(8)
+                .background(MacStyle.hover, in: RoundedRectangle(cornerRadius: MacStyle.itemCorner, style: .continuous))
             }
             .buttonStyle(.plain)
             .padding()
             
             Divider()
-                .background(Color.white.opacity(0.2))
+                
             
             // Pinned apps
             ScrollView {
@@ -125,7 +120,7 @@ struct StartMenuView: View {
                         Text(NSUserName())
                             .font(.caption)
                     }
-                    .foregroundColor(.white.opacity(0.7))
+                    .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
                 
@@ -135,10 +130,9 @@ struct StartMenuView: View {
                 Button(action: { showPowerMenu.toggle() }) {
                     Image(systemName: "power")
                         .font(.title3)
-                        .foregroundColor(.white.opacity(0.7))
+                        .foregroundColor(.secondary)
                         .frame(width: 32, height: 32)
-                        .background(showPowerMenu ? Color.white.opacity(0.1) : Color.clear)
-                        .cornerRadius(6)
+                        .background(showPowerMenu ? MacStyle.selected : Color.clear, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .popover(isPresented: $showPowerMenu, arrowEdge: .top) {
@@ -151,11 +145,9 @@ struct StartMenuView: View {
                         PowerMenuItem(icon: "rectangle.portrait.and.arrow.right", title: L("power.logout"), action: logoutUser)
                     }
                     .padding(8)
-                    .background(settings.backgroundColor.opacity(0.95))
                 }
             }
             .padding()
-            .background(settings.backgroundColor.opacity(settings.backgroundOpacity * 0.5))
         }
     }
     
@@ -170,19 +162,19 @@ struct StartMenuView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .foregroundColor(.white.opacity(0.7))
+                .foregroundColor(.secondary)
                 
                 Spacer()
                 
                 Text(L("startMenu.allApps"))
                     .font(.headline)
-                    .foregroundColor(.white)
+                    .foregroundColor(.primary)
                 
                 Spacer()
                 
                 Button(action: onClose) {
                     Image(systemName: "xmark")
-                        .foregroundColor(.white.opacity(0.7))
+                        .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
             }
@@ -191,20 +183,19 @@ struct StartMenuView: View {
             // Search
             HStack {
                 Image(systemName: "magnifyingglass")
-                    .foregroundColor(.white.opacity(0.5))
+                    .foregroundColor(.secondary)
                 ZStack(alignment: .leading) {
                     if searchText.isEmpty {
                         Text(L("startMenu.search"))
-                            .foregroundColor(.white.opacity(0.4))
+                            .foregroundColor(.secondary)
                     }
                     TextField("", text: $searchText)
                         .textFieldStyle(.plain)
-                        .foregroundColor(.white)
+                        .foregroundColor(.primary)
                 }
             }
             .padding(10)
-            .background(Color.white.opacity(0.1))
-            .cornerRadius(8)
+            .background(MacStyle.hover, in: Capsule())
             .padding(.horizontal)
             .padding(.bottom, 8)
             
@@ -352,14 +343,14 @@ struct AppGridItem: View {
                 }
                 Text(app.name)
                     .font(.system(size: 10))
-                    .foregroundColor(.white)
+                    .foregroundColor(.primary)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
             }
             .frame(width: 70, height: 70)
             .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(isHovered ? Color.white.opacity(0.1) : Color.clear)
+                RoundedRectangle(cornerRadius: MacStyle.itemCorner, style: .continuous)
+                    .fill(isHovered ? MacStyle.hover : Color.clear)
             )
         }
         .buttonStyle(.plain)
@@ -392,21 +383,21 @@ struct AllAppRow: View {
                         .frame(width: 28, height: 28)
                 }
                 Text(app.name)
-                    .foregroundColor(.white)
+                    .foregroundColor(.primary)
                 Spacer()
                 
                 // Show pin indicator
                 if pinnedAppsManager.isPinned(bundleId: bundleId) {
                     Image(systemName: "pin.fill")
                         .font(.system(size: 10))
-                        .foregroundColor(.white.opacity(0.5))
+                        .foregroundColor(.secondary)
                 }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(isHovered ? Color.white.opacity(0.1) : Color.clear)
+                RoundedRectangle(cornerRadius: MacStyle.itemCorner, style: .continuous)
+                    .fill(isHovered ? MacStyle.hover : Color.clear)
             )
         }
         .buttonStyle(.plain)
@@ -464,11 +455,10 @@ struct PowerMenuItem: View {
                 Text(title)
                 Spacer()
             }
-            .foregroundColor(.white)
+            .foregroundColor(.primary)
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
-            .background(isHovered ? Color.white.opacity(0.1) : Color.clear)
-            .cornerRadius(6)
+            .background(isHovered ? MacStyle.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(.plain)
         .onHover { hovering in
