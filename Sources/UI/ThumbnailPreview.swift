@@ -333,7 +333,7 @@ class ThumbnailPreviewController {
 
 // MARK: - Thumbnail Panel with Mouse Tracking
 
-class ThumbnailPanel: NSPanel {
+class ThumbnailPanel: ActiveAppearancePanel {
     var onMouseEntered: (() -> Void)?
     var onMouseExited: (() -> Void)?
     

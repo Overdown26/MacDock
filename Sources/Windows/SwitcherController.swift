@@ -171,8 +171,8 @@ final class SwitcherController {
         let columns = min(model.windows.count, max(1, Int(screen.visibleFrame.width * 0.8 / SwitcherView.cellWidth)))
         let view = NSHostingView(rootView: SwitcherView(model: model, columns: columns) { [weak self] in self?.choose($0) })
         let size = view.fittingSize
-        let panel = self.panel ?? NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
-                                          backing: .buffered, defer: false)
+        let panel = self.panel ?? ActiveAppearancePanel(
+            contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false

@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 /// Custom panel that can become key for keyboard input
-class StartMenuPanel: NSPanel {
+class StartMenuPanel: ActiveAppearancePanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
 }

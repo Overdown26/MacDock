@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 /// NSPanel subclass for the taskbar window
-class TaskbarWindow: NSPanel {
+class TaskbarWindow: ActiveAppearancePanel {
     let targetScreen: NSScreen
     
     init(screen: NSScreen, contentView: NSView) {
