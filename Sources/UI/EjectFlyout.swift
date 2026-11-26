@@ -150,6 +150,7 @@ final class EjectController {
     func toggle(on screen: NSScreen) {
         guard flyout.shouldOpen() else { return }
         CalendarController.shared.close()
+        WeatherController.shared.close()
         let list = DriveList()
         self.list = list
         flyout.open(EjectView(list: list), on: screen)
@@ -167,10 +168,14 @@ final class EjectController {
 
 struct EjectButton: View {
     let screen: NSScreen
+    /// Kept up to date by mount and unmount notifications
+    @StateObject private var list = DriveList()
 
     var body: some View {
         Button { EjectController.shared.toggle(on: screen) } label: {
-            Image(systemName: "eject.fill").font(.system(size: 13)).foregroundColor(Win11.text)
+            // Pale while there is nothing to eject
+            Image(systemName: "eject.fill").font(.system(size: 13))
+                .foregroundColor(Win11.text.opacity(list.drives.isEmpty ? 0.3 : 1))
                 .win11Button(width: 30)
         }
         .buttonStyle(.plain)

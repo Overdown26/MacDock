@@ -196,6 +196,7 @@ final class CalendarController {
     func toggle(on screen: NSScreen) {
         guard flyout.shouldOpen() else { return }
         EjectController.shared.close()
+        WeatherController.shared.close()
         flyout.open(CalendarView(), on: screen)
     }
 
