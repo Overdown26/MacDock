@@ -65,6 +65,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Title bar gestures (disable with: defaults write com.macdock.app windowGestures -bool NO)
         if UserDefaults.standard.object(forKey: "windowGestures") as? Bool ?? true {
             startWhenPermitted { MouseController.shared.start() }
+            startWhenPermitted { SwitcherController.shared.start() }
         }
         
         // Create taskbars
