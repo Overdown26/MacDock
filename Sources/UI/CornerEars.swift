@@ -19,32 +19,26 @@ struct CornerEar: View {
         return stored > 0 ? CGFloat(min(stored, 40)) : 16
     }
 
-    /// The outline of the window sitting on the bar, of which only this corner is visible
+    /// The outline of the window sitting on the bar, of which only this corner is visible.
+    /// Drawn slightly inside it, so the curve also covers the window's own hairline edge.
     private func windowOutline(_ ear: CGFloat) -> CGPath {
         let big = ear * 4
-        let x = side == .left ? 0 : ear - big
-        return Path(roundedRect: CGRect(x: x, y: ear - big, width: big, height: big),
-                    cornerSize: CGSize(width: radius, height: radius), style: .continuous).cgPath
+        let x = side == .left ? 0.0 : ear - big
+        let rect = CGRect(x: x, y: ear - big, width: big, height: big).insetBy(dx: Self.cover, dy: 0)
+        return Path(roundedRect: rect, cornerSize: CGSize(width: radius, height: radius), style: .continuous).cgPath
     }
+
+    private static let cover: CGFloat = 0
 
     var body: some View {
         let ear = Self.size(for: radius)
-        let outline = windowOutline(ear)
-        // One point taller than the curve, to cover the bar's top line underneath
+        // One point taller than the curve, to overlap the bar and leave no seam
         let area = CGRect(x: 0, y: 0, width: ear, height: ear + 1)
-        let shape = Path(CGPath(rect: area, transform: nil).subtracting(outline))
 
-        ZStack {
-            Rectangle().fill(.regularMaterial)
-            Rectangle().fill(Win11.bar.opacity(0.88))
-        }
-        .clipShape(shape)
-        .overlay(
-            Path(outline).stroke(Win11.barBorder, lineWidth: 2)
-                .clipShape(shape)
-        )
-        .frame(width: ear, height: ear + 1)
-        .environment(\.colorScheme, .light)
+        // Exactly the colour of the bar, whatever is behind
+        Path(CGPath(rect: area, transform: nil).subtracting(windowOutline(ear)))
+            .fill(Win11.bar)
+            .frame(width: ear, height: ear + 1)
     }
 }
 

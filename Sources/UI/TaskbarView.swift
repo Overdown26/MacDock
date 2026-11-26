@@ -46,9 +46,8 @@ struct TaskbarView: View {
                     NSApplication.shared.terminate(nil)
                 }
             }
-            .background(Win11.bar.opacity(0.88))
-            .background(.regularMaterial)
-            .overlay(alignment: .top) { Rectangle().fill(Win11.barBorder).frame(height: 1) }
+            // Opaque and without a top line, so that the bar and its curved ends are one surface
+            .background(Win11.bar)
             .overlay { ScreenBottomCorners() }
             .environment(\.colorScheme, .light)
             .font(Win11.font(12))
