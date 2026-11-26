@@ -49,6 +49,7 @@ struct TaskbarView: View {
             .background(Win11.bar.opacity(0.88))
             .background(.regularMaterial)
             .overlay(alignment: .top) { Rectangle().fill(Win11.barBorder).frame(height: 1) }
+            .overlay { ScreenBottomCorners() }
             .environment(\.colorScheme, .light)
             .font(Win11.font(12))
         }

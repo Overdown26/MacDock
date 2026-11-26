@@ -36,7 +36,7 @@ final class SystemStatus: ObservableObject {
     }
 }
 
-/// Percentage and battery, as in the macOS menu bar. Opens Battery in System Settings.
+/// Battery with the percentage inside. Opens Battery in System Settings.
 struct SystemStatusSection: View {
     @ObservedObject private var status = SystemStatus.shared
 
@@ -47,21 +47,70 @@ struct SystemStatusSection: View {
                     NSWorkspace.shared.open(url)
                 }
             } label: {
-                HStack(spacing: 5) {
-                    Text("\(level)%").font(Win11.font(12))
-                    Image(systemName: symbol(level)).font(.system(size: 15))
-                }
-                .foregroundColor(Win11.text)
-                .fixedSize()
-                .modifier(Win11Button(width: 66))
+                BatteryIcon(level: level, charging: status.charging)
+                    .modifier(Win11Button(width: 48))
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Battery")
             .help(status.charging ? "Battery \(level)%, power adapter" : "Battery \(level)%")
         }
     }
+}
 
-    private func symbol(_ level: Int) -> String {
-        if status.charging { return "battery.100percent.bolt" }
-        return "battery.\(max(0, min(4, (level + 12) / 25)) * 25)percent"
+/// Drawn like the Windows 11 battery: thin rounded outline, inset level, terminal on the
+/// right and a bolt over the lower left corner while on power. The percentage sits inside.
+struct BatteryIcon: View {
+    let level: Int
+    let charging: Bool
+
+    private let body_ = CGSize(width: 31, height: 16)
+    private let inset: CGFloat = 2.5
+
+    private var fill: Color {
+        if charging { return Color(hex: 0x0F7B0F) }
+        return level <= 20 ? Color(hex: 0xC42B1C) : Win11.text
+    }
+
+    var body: some View {
+        let inner = CGSize(width: body_.width - 2 * inset, height: body_.height - 2 * inset)
+        let filled = inner.width * CGFloat(min(max(level, 0), 100)) / 100
+
+        HStack(spacing: 1) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                    .strokeBorder(Win11.text, lineWidth: 1.2)
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                    .fill(fill)
+                    .frame(width: inner.width, height: inner.height)
+                    .mask(alignment: .leading) { Rectangle().frame(width: filled) }
+                // Dark digits on the empty part, white ones on the filled part
+                number.foregroundColor(Win11.text)
+                    .frame(width: inner.width, height: inner.height)
+                    .mask(alignment: .trailing) { Rectangle().frame(width: inner.width - filled) }
+                number.foregroundColor(.white)
+                    .frame(width: inner.width, height: inner.height)
+                    .mask(alignment: .leading) { Rectangle().frame(width: filled) }
+            }
+            .frame(width: body_.width, height: body_.height)
+            .overlay(alignment: .bottomLeading) {
+                if charging {
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundColor(Win11.text)
+                        .shadow(color: Win11.bar, radius: 0.5)
+                        .shadow(color: Win11.bar, radius: 0.5)
+                        .shadow(color: Win11.bar, radius: 0.5)
+                        .offset(x: -5, y: 3)
+                }
+            }
+            UnevenRoundedRectangle(bottomTrailingRadius: 1.5, topTrailingRadius: 1.5)
+                .fill(Win11.text)
+                .frame(width: 2, height: 6)
+        }
+        .fixedSize()
+    }
+
+    private var number: some View {
+        Text("\(level)").font(.system(size: 10, weight: .bold)).monospacedDigit()
     }
 }

@@ -67,6 +67,8 @@ class TaskbarWindow: ActiveAppearancePanel {
 /// Creates and manages taskbar windows for multiple monitors
 class MultiMonitorManager {
     private var taskbarWindows: [TaskbarWindow] = []
+    private var cornerWindows: [(screen: NSScreen, window: CornerEarWindow)] = []
+    private var cornerTimer: Timer?
     private let appMonitor: AppMonitor
     private var screenObserver: NSObjectProtocol?
     
@@ -74,9 +76,16 @@ class MultiMonitorManager {
         self.appMonitor = appMonitor
         setupTaskbars()
         observeScreenChanges()
+        
+        // The curves go flat when only the desktop is showing
+        cornerTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in
+            self?.updateCorners()
+        }
+        cornerTimer?.tolerance = 0.1
     }
     
     deinit {
+        cornerTimer?.invalidate()
         if let observer = screenObserver {
             NotificationCenter.default.removeObserver(observer)
         }
@@ -86,10 +95,24 @@ class MultiMonitorManager {
         // Remove old taskbars
         taskbarWindows.forEach { $0.close() }
         taskbarWindows.removeAll()
+        cornerWindows.forEach { $0.window.close() }
+        cornerWindows.removeAll()
         
         // Create taskbar for each screen
         for screen in NSScreen.screens {
             createTaskbar(for: screen)
+        }
+        updateCorners()
+    }
+    
+    private func updateCorners() {
+        var shown: [NSScreen: Bool] = [:]
+        for (screen, ear) in cornerWindows {
+            let show = shown[screen] ?? VisibleWindows.exist(on: screen)
+            shown[screen] = show
+            if show != ear.isVisible {
+                if show { ear.orderFront(nil) } else { ear.orderOut(nil) }
+            }
         }
     }
     
@@ -101,6 +124,11 @@ class MultiMonitorManager {
         window.orderFront(nil)
         
         taskbarWindows.append(window)
+        
+        for side in [CornerEar.Side.left, .right] {
+            let ear = CornerEarWindow(screen: screen, side: side, barHeight: Win11.barHeight)
+            cornerWindows.append((screen, ear))
+        }
     }
     
     private func observeScreenChanges() {

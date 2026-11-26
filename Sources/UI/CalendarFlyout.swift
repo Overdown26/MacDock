@@ -24,10 +24,37 @@ enum MonthGrid {
     }
 }
 
+/// Turns scrolling into whole months. Fingers moving up (content scrolling down) goes forward.
+struct MonthScroller {
+    /// Trackpad travel, in points, for one month
+    static let distance: CGFloat = 50
+    private var travelled: CGFloat = 0
+
+    /// A new gesture starts from zero
+    mutating func reset() { travelled = 0 }
+
+    /// Months to move for this event; `precise` is a trackpad, otherwise a mouse wheel notch
+    mutating func months(for deltaY: CGFloat, precise: Bool) -> Int {
+        guard precise else { return deltaY < 0 ? 1 : (deltaY > 0 ? -1 : 0) }
+        travelled += deltaY
+        let steps = Int(travelled / Self.distance)
+        travelled -= CGFloat(steps) * Self.distance
+        return -steps
+    }
+}
+
+final class CalendarModel: ObservableObject {
+    @Published var shown = Date()
+
+    func move(months: Int) {
+        shown = Calendar(identifier: .gregorian).date(byAdding: .month, value: months, to: shown) ?? shown
+    }
+}
+
 struct CalendarView: View {
     static let width: CGFloat = 320
 
-    @State private var shown = Date()
+    @ObservedObject var model: CalendarModel
 
     private let calendar: Calendar = {
         var c = Calendar(identifier: .gregorian)
@@ -46,8 +73,8 @@ struct CalendarView: View {
             Divider()
 
             HStack(spacing: 4) {
-                Button { shown = Date() } label: {
-                    Text(format(shown, "MMMM yyyy")).font(Win11.font(14)).fontWeight(.semibold)
+                Button { model.shown = Date() } label: {
+                    Text(format(model.shown, "MMMM yyyy")).font(Win11.font(14)).fontWeight(.semibold)
                 }
                 .buttonStyle(.plain)
                 .help("Go to today")
@@ -65,7 +92,7 @@ struct CalendarView: View {
                         Text(name).font(Win11.font(12)).fontWeight(.semibold).frame(width: 40, height: 28)
                     }
                 }
-                let days = MonthGrid.days(containing: shown, calendar: calendar)
+                let days = MonthGrid.days(containing: model.shown, calendar: calendar)
                 ForEach(Array(stride(from: 0, to: days.count, by: 7)), id: \.self) { start in
                     HStack(spacing: 2) {
                         ForEach(days[start..<min(start + 7, days.count)]) { day in
@@ -101,7 +128,7 @@ struct CalendarView: View {
 
     private func arrow(_ symbol: String, _ help: String, _ months: Int) -> some View {
         Button {
-            shown = calendar.date(byAdding: .month, value: months, to: shown) ?? shown
+            model.move(months: months)
         } label: {
             Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
                 .frame(width: 30, height: 28).contentShape(Rectangle())
@@ -125,6 +152,7 @@ final class CalendarController {
     private var panel: NSPanel?
     private var monitors: [Any] = []
     private var closedAt = Date.distantPast
+    private var scroller = MonthScroller()
 
     private init() {}
 
@@ -138,7 +166,8 @@ final class CalendarController {
     }
 
     private func open(on screen: NSScreen) {
-        let view = NSHostingView(rootView: CalendarView())
+        let model = CalendarModel()
+        let view = NSHostingView(rootView: CalendarView(model: model))
         let size = view.fittingSize
         let panel = StartMenuPanel(contentRect: NSRect(origin: .zero, size: size),
                                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -151,6 +180,17 @@ final class CalendarController {
                                      y: screen.frame.minY + Win11.barHeight + 12 - MacStyle.panelMargin))
         panel.makeKeyAndOrderFront(nil)
         self.panel = panel
+
+        // Two-finger swipe (or mouse wheel) over the calendar moves between months
+        scroller.reset()
+        if let scroll = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel, handler: { [weak self] event in
+            guard let self = self, event.window === self.panel else { return event }
+            guard event.momentumPhase.isEmpty else { return nil } // no coasting past the month
+            if event.phase.contains(.began) { self.scroller.reset() }
+            let months = self.scroller.months(for: event.scrollingDeltaY, precise: event.hasPreciseScrollingDeltas)
+            if months != 0 { model.move(months: months) }
+            return nil
+        }) { monitors.append(scroll) }
 
         let events: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown]
         if let global = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] _ in

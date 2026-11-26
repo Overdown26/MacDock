@@ -29,4 +29,15 @@ final class MonthGridTests: XCTestCase {
         XCTAssertFalse(days[0].isInMonth)
         XCTAssertEqual(days.filter(\.isInMonth).count, 29)
     }
+
+    func testSwipeNeedsAFullDistancePerMonth() {
+        var scroller = MonthScroller()
+        XCTAssertEqual(scroller.months(for: -30, precise: true), 0)
+        XCTAssertEqual(scroller.months(for: -30, precise: true), 1) // fingers up: next month
+        scroller.reset()
+        XCTAssertEqual(scroller.months(for: 120, precise: true), -2)
+        scroller.reset()
+        XCTAssertEqual(scroller.months(for: -1, precise: false), 1) // one wheel notch
+        XCTAssertEqual(scroller.months(for: 0, precise: false), 0)
+    }
 }
