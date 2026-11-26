@@ -18,6 +18,10 @@ let package = Package(
             exclude: ["Info.plist"],
             resources: [
                 .copy("../Resources/Languages")
-            ])
+            ]),
+        .testTarget(
+            name: "MacDockTests",
+            dependencies: ["MacDock"],
+            path: "Tests/MacDockTests")
     ]
 )

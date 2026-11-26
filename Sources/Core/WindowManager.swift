@@ -404,48 +404,6 @@ class WindowManager {
         }
     }
     
-    /// Maximize window above taskbar (for double-click)
-    func maximizeAboveTaskbar(window: AXUIElement, taskbarHeight: CGFloat) {
-        // Find the screen containing this window based on window center X
-        let currentPos = getPosition(window: window)
-        let currentSize = getSize(window: window)
-        let windowCenterX = currentPos.x + currentSize.width / 2
-        
-        var screen = NSScreen.main ?? NSScreen.screens.first!
-        for s in NSScreen.screens {
-            if windowCenterX >= s.frame.minX && windowCenterX < s.frame.maxX {
-                screen = s
-                break
-            }
-        }
-        
-        let screenFrame = screen.frame
-        
-        // Calculate screen's top in AX coordinates
-        // AX: (0,0) top-left of primary, y increases DOWN
-        // Cocoa: (0,0) bottom-left of primary, y increases UP
-        let primaryScreen = NSScreen.screens.first { $0.frame.origin == .zero } ?? NSScreen.main!
-        let primaryHeight = primaryScreen.frame.height
-        let screenTopInAX = primaryHeight - screenFrame.maxY
-        
-        let menuBarHeight: CGFloat = 40
-        let totalReduction: CGFloat = menuBarHeight + taskbarHeight
-        
-        // Position: left edge of THIS screen, Y = screenTopInAX + menuBarHeight
-        let newPosition = CGPoint(x: screenFrame.minX, y: screenTopInAX + menuBarHeight)
-        let newSize = CGSize(
-            width: screenFrame.width,
-            height: screenFrame.height - totalReduction
-        )
-        
-        NSLog("🎯 Maximize: Screen[%@, %.0f x %.0f] screenTopInAX=%.0f -> Window[x=%.0f, y=%.0f, w=%.0f, h=%.0f]", 
-              screen.localizedName, screenFrame.width, screenFrame.height, screenTopInAX,
-              newPosition.x, newPosition.y, newSize.width, newSize.height)
-        
-        setPosition(window: window, position: newPosition)
-        setSize(window: window, size: newSize)
-    }
-    
     // MARK: - Permissions
     
     /// Check if accessibility permissions are granted

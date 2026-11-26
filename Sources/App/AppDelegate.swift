@@ -53,6 +53,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             dockManager.hideDock()
         }
         
+        // Window placement needs the current work area of every display
+        WindowEngine.shared.updateScreens()
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { _ in WindowEngine.shared.updateScreens() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+            WindowEngine.shared.updateScreens() // after the system Dock has hidden
+        }
+        
         // Create taskbars
         multiMonitorManager = MultiMonitorManager(appMonitor: monitor)
         
