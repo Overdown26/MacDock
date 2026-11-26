@@ -23,7 +23,7 @@ struct TaskbarView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                // Start, search, task view and apps: centred on the screen, as in Windows 11
+                // Apps button, search, task view and app icons: centred on the screen, as in Windows 11
                 centerGroup(width: geometry.size.width)
                     .frame(maxWidth: .infinity,
                            alignment: settings.iconAlignment == .center ? .center : .leading)
@@ -113,20 +113,36 @@ struct TaskbarView: View {
         let itemWidth = min(Win11.buttonSize, max(28, available / CGFloat(max(list.count, 1)) - Win11.spacing))
         
         return HStack(spacing: Win11.spacing) {
+            // Task View and Finder go to the left of the Command button
+            TaskViewButton()
+            ForEach(list.filter(isFinder)) { entry in
+                entryView(entry, width: itemWidth)
+            }
             StartButton(onTap: toggleStartMenu)
             SearchButton(isWide: showsBox, onTap: toggleStartMenu)
-            TaskViewButton()
-            ForEach(list) { entry in
-                switch entry {
-                case .running(let item):
-                    TaskbarItemView(item: item, itemWidth: itemWidth, itemFrame: nil,
-                                    screen: screen, appMonitor: appMonitor)
-                case .launcher(let app):
-                    PinnedAppButton(pinnedApp: app, isRunning: isAppRunning(bundleId: app.id),
-                                    runningApp: getRunningApp(bundleId: app.id), appMonitor: appMonitor)
-                }
+            ForEach(list.filter { !isFinder($0) }) { entry in
+                entryView(entry, width: itemWidth)
             }
-            TrashButton()
+        }
+    }
+    
+    private func isFinder(_ entry: Entry) -> Bool {
+        let finder = "com.apple.finder"
+        switch entry {
+        case .running(let item): return item.app.id == finder
+        case .launcher(let app): return app.id == finder
+        }
+    }
+    
+    @ViewBuilder
+    private func entryView(_ entry: Entry, width: CGFloat) -> some View {
+        switch entry {
+        case .running(let item):
+            TaskbarItemView(item: item, itemWidth: width, itemFrame: nil,
+                            screen: screen, appMonitor: appMonitor)
+        case .launcher(let app):
+            PinnedAppButton(pinnedApp: app, isRunning: isAppRunning(bundleId: app.id),
+                            runningApp: getRunningApp(bundleId: app.id), appMonitor: appMonitor)
         }
     }
     
@@ -293,7 +309,7 @@ struct StartButton: View {
             StartLogo().win11Button()
         }
         .buttonStyle(.plain)
-        .help("Start (⌘)")
+        .help("Apps (⌘)")
         .contextMenu {
             Button("Settings") {
                 SettingsWindowController.shared.showSettings()
@@ -424,78 +440,6 @@ struct ClockSection: View {
         .fixedSize()
         .padding(.horizontal, 8)
         .modifier(Win11Button(width: 84))
-    }
-}
-
-// MARK: - Trash Button
-
-struct TrashButton: View {
-    @State private var trashCount: Int = 0
-    @State private var timer: Timer?
-    
-    var body: some View {
-        Button(action: {}) {
-            ZStack(alignment: .topTrailing) {
-                Image(systemName: trashCount > 0 ? "trash.fill" : "trash")
-                    .font(.system(size: 19))
-                    .foregroundColor(Win11.text)
-                
-                // Trash count badge
-                if trashCount > 0 {
-                    BadgeView(count: min(trashCount, 99))
-                        .offset(x: 6, y: -4)
-                }
-            }
-        }
-        .buttonStyle(.plain)
-        .win11Button()
-        .contextMenu {
-            Button("Open in Finder") {
-                NSWorkspace.shared.open(trashURL)
-            }
-            Divider()
-            Button("Empty Trash") {
-                emptyTrash()
-            }
-            .disabled(trashCount == 0)
-        }
-        .onTapGesture(count: 2) {
-            NSWorkspace.shared.open(trashURL)
-        }
-        .help("Trash\(trashCount > 0 ? " (\(trashCount) \(trashCount == 1 ? "item" : "items"))" : "")")
-        .onAppear {
-            updateTrashCount()
-            timer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { _ in
-                updateTrashCount()
-            }
-        }
-        .onDisappear {
-            timer?.invalidate()
-        }
-    }
-    
-    private var trashURL: URL {
-        FileManager.default.urls(for: .trashDirectory, in: .userDomainMask).first ?? URL(fileURLWithPath: NSHomeDirectory() + "/.Trash")
-    }
-    
-    private func updateTrashCount() {
-        let trashPath = NSHomeDirectory() + "/.Trash"
-        if let contents = try? FileManager.default.contentsOfDirectory(atPath: trashPath) {
-            trashCount = contents.filter { !$0.hasPrefix(".") }.count
-        }
-    }
-    
-    private func emptyTrash() {
-        let script = """
-        tell application "Finder"
-            empty trash
-        end tell
-        """
-        if let appleScript = NSAppleScript(source: script) {
-            var error: NSDictionary?
-            appleScript.executeAndReturnError(&error)
-            updateTrashCount()
-        }
     }
 }
 

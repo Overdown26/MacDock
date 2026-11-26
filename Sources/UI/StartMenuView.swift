@@ -4,11 +4,13 @@ import AppKit
 /// Start menu view
 struct StartMenuView: View {
     let dockApps: [DockApp]
+    /// Every installed app, scanned before the menu opens so that it can be sized
+    let allApps: [AppInfo]
+    let width: CGFloat
     let onClose: () -> Void
     
     @ObservedObject var settings = SettingsManager.shared
     @State private var searchText = ""
-    @State private var allApps: [AppInfo] = []
     @State private var showPowerMenu = false
     @FocusState private var searchFocused: Bool
     
@@ -21,13 +23,17 @@ struct StartMenuView: View {
     
     var body: some View {
         mainMenuView
-        .frame(width: 580, height: 520)
-        .clipShape(RoundedRectangle(cornerRadius: MacStyle.panelCorner, style: .continuous))
-        .macGlass(cornerRadius: MacStyle.panelCorner)
+        .frame(width: width, height: 520)
+        // The same grey surface as the taskbar
+        .background(Win11.bar.opacity(0.88))
+        .background(.regularMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Win11.barBorder, lineWidth: 1))
+        .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
+        .environment(\.colorScheme, .light)
         .padding(MacStyle.panelMargin)
         .onExitCommand(perform: onClose)
         .onAppear {
-            loadAllApps() // Load apps on appear
             DispatchQueue.main.async { searchFocused = true }
         }
     }
@@ -36,7 +42,7 @@ struct StartMenuView: View {
         VStack(spacing: 0) {
             // Header
             HStack {
-                Text(L("startMenu.title"))
+                Text("Apps")
                     .font(.title2)
                     .fontWeight(.bold)
                     .foregroundColor(.primary)
@@ -154,48 +160,33 @@ struct StartMenuView: View {
         return allApps.filter { $0.name.lowercased().contains(searchText.lowercased()) }
     }
     
-    private func loadAllApps() {
-        let fileManager = FileManager.default
+    /// Wide enough for the longest app name, within sensible limits
+    static func width(fitting names: [String]) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        let longest = names.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        // list and row margins, icon and its spacing, pin mark
+        let chrome: CGFloat = 2 * 16 + 2 * 12 + 28 + 12 + 28
+        return min(max((longest + chrome).rounded(.up), 240), 380)
+    }
+    
+    static func installedApps() -> [AppInfo] {
         var apps: [AppInfo] = []
+        let folders = ["/Applications", "/System/Applications", NSHomeDirectory() + "/Applications"]
         
-        // Scan /Applications
-        let applicationsPaths = ["/Applications", "/System/Applications"]
-        
-        for basePath in applicationsPaths {
-            if let contents = try? fileManager.contentsOfDirectory(atPath: basePath) {
-                for item in contents where item.hasSuffix(".app") {
-                    let path = (basePath as NSString).appendingPathComponent(item)
-                    let name = (item as NSString).deletingPathExtension
-                    let icon = NSWorkspace.shared.icon(forFile: path)
-                    
-                    apps.append(AppInfo(
-                        id: path,
-                        name: name,
-                        path: path,
-                        icon: icon
-                    ))
-                }
-            }
-        }
-        
-        // Also scan ~/Applications
-        let userAppsPath = NSHomeDirectory() + "/Applications"
-        if let contents = try? fileManager.contentsOfDirectory(atPath: userAppsPath) {
+        for folder in folders {
+            let contents = (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []
             for item in contents where item.hasSuffix(".app") {
-                let path = (userAppsPath as NSString).appendingPathComponent(item)
-                let name = (item as NSString).deletingPathExtension
-                let icon = NSWorkspace.shared.icon(forFile: path)
-                
+                let path = (folder as NSString).appendingPathComponent(item)
                 apps.append(AppInfo(
                     id: path,
-                    name: name,
+                    name: (item as NSString).deletingPathExtension,
                     path: path,
-                    icon: icon
+                    icon: NSWorkspace.shared.icon(forFile: path)
                 ))
             }
         }
         
-        allApps = apps.sorted { $0.name.lowercased() < $1.name.lowercased() }
+        return apps.sorted { $0.name.lowercased() < $1.name.lowercased() }
     }
     
     // MARK: - Power Actions

@@ -43,14 +43,19 @@ class StartMenuController {
         guard startMenuWindow == nil else { return }
         
         // Create start menu content
+        let pinned = DockManager.shared.getPinnedApps()
+        let installed = StartMenuView.installedApps()
+        let width = StartMenuView.width(fitting: installed.map(\.name) + pinned.map(\.name))
         let contentView = StartMenuView(
-            dockApps: DockManager.shared.getPinnedApps(),
+            dockApps: pinned,
+            allApps: installed,
+            width: width,
             onClose: { [weak self] in self?.close() }
         )
         
         // Create panel that accepts keyboard input
         let panel = StartMenuPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 580 + 2 * MacStyle.panelMargin,
+            contentRect: NSRect(x: 0, y: 0, width: width + 2 * MacStyle.panelMargin,
                                 height: 520 + 2 * MacStyle.panelMargin),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
