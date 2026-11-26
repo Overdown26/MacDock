@@ -4,7 +4,9 @@ import os
 
 /// Quits an app when the user closes its last window, as on Windows.
 ///
-/// Only an action of the user starts it: the red button, Command+W or closing from MacDock.
+/// Only an action of the user starts it: the red button, Command+W, closing from MacDock, or a
+/// click in a top corner of a window (apps without a frame draw their own close button there).
+/// In every case nothing happens unless the app is left without windows.
 /// The app is asked to quit normally, so it can still ask to save or refuse.
 final class QuitOnClose {
     static let shared = QuitOnClose()
@@ -67,7 +69,7 @@ final class QuitOnClose {
             let point = event.location
             lock.lock(); presses += 1; let number = presses; press = (number, point, nil); lock.unlock()
             queue.async {
-                guard let pid = self.closeButtonOwner(at: point) else { return }
+                guard let pid = self.closeButtonOwner(at: point) ?? self.cornerOwner(at: point) else { return }
                 self.lock.lock()
                 if self.press?.number == number { self.press?.pid = pid }
                 self.lock.unlock()
@@ -99,6 +101,28 @@ final class QuitOnClose {
         var pid: pid_t = 0
         AXUIElementGetPid(element, &pid)
         return pid
+    }
+
+    /// Where a close button can be: at either end of the top strip of a window
+    static func isCloseCorner(_ point: CGPoint, of window: CGRect) -> Bool {
+        window.contains(point) && point.y - window.minY < 60
+            && (point.x - window.minX < 90 || window.maxX - point.x < 90)
+    }
+
+    /// The app whose frontmost window was pressed in one of its top corners
+    private func cornerOwner(at point: CGPoint) -> pid_t? {
+        guard !detector.isOnOwnWindow(point) else { return nil }
+        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+        let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
+        for info in list {
+            guard (info[kCGWindowLayer as String] as? Int) == 0,
+                  (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let dictionary = info[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: dictionary), bounds.contains(point) else { continue }
+            // Only the window on top counts
+            return Self.isCloseCorner(point, of: bounds) ? info[kCGWindowOwnerPID as String] as? pid_t : nil
+        }
+        return nil
     }
 
     /// Call on the main thread when the user closes a window of this app

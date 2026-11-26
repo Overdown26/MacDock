@@ -25,4 +25,13 @@ final class QuitOnCloseTests: XCTestCase {
         XCTAssertFalse(LastWindow.isElsewhere([], showing: [1]))
         XCTAssertFalse(LastWindow.isElsewhere([1, 7], showing: [1]))    // on every Space
     }
+
+    func testOnlyTheTopCornersCanHoldACloseButton() {
+        let window = CGRect(x: 100, y: 50, width: 1280, height: 800)
+        XCTAssertTrue(QuitOnClose.isCloseCorner(CGPoint(x: 1360, y: 70), of: window))
+        XCTAssertTrue(QuitOnClose.isCloseCorner(CGPoint(x: 120, y: 70), of: window))
+        XCTAssertFalse(QuitOnClose.isCloseCorner(CGPoint(x: 700, y: 70), of: window))  // middle of the title
+        XCTAssertFalse(QuitOnClose.isCloseCorner(CGPoint(x: 1360, y: 500), of: window)) // content
+        XCTAssertFalse(QuitOnClose.isCloseCorner(CGPoint(x: 50, y: 70), of: window))    // outside
+    }
 }
