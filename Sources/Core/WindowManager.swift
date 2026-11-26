@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import ApplicationServices
+import os
 
 // Private API to get CGWindowID from AXUIElement
 @_silgen_name("_AXUIElementGetWindow")
@@ -215,8 +216,10 @@ class WindowManager {
         let result = AXUIElementCopyAttributeValue(appElement, kAXWindowsAttribute as CFString, &windowsRef)
         
         guard result == .success, let axWindows = windowsRef as? [AXUIElement] else {
+            reportFailure(result.rawValue, for: app)
             return []
         }
+        reportFailure(0, for: app)
         
         let isFinder = app.bundleIdentifier == "com.apple.finder"
         var windows: [AppWindow] = []
@@ -270,6 +273,19 @@ class WindowManager {
         }
         
         return windows
+    }
+    
+    private let failureLock = NSLock()
+    private var failures: [pid_t: Int32] = [:]
+    private let log = Logger(subsystem: "com.macdock.app", category: "windows")
+    
+    /// Logs when an app starts or stops refusing to list its windows (it then has no icon).
+    /// Read with: /usr/bin/log show --last 1h --predicate 'subsystem == "com.macdock.app"'
+    private func reportFailure(_ code: Int32, for app: NSRunningApplication) {
+        failureLock.lock(); defer { failureLock.unlock() }
+        guard (failures[app.processIdentifier] ?? 0) != code else { return }
+        failures[app.processIdentifier] = code
+        log.error("\(app.bundleIdentifier ?? "?", privacy: .public): AXWindows error \(code, privacy: .public)")
     }
     
     /// Get window subrole

@@ -41,14 +41,15 @@ struct TaskbarView: View {
                             }
                         }
                         
+                        // Divider between pinned and running apps
+                        if !pinnedAppsManager.pinnedApps.isEmpty && !taskbarItems.isEmpty {
+                            TaskbarDivider()
+                        }
                     }
-                    .modifier(TaskbarGroup())
                     
                     // Center section: Running apps (alignment controlled by setting)
                     if settings.iconAlignment == .center {
-                        Spacer(minLength: 6)
-                    } else {
-                        Spacer().frame(width: 6)
+                        Spacer()
                     }
                     
                     HStack(spacing: 2) {
@@ -63,9 +64,8 @@ struct TaskbarView: View {
                             .frame(width: calculateItemWidth(containerWidth: geometry.size.width))
                         }
                     }
-                    .modifier(TaskbarGroup(isVisible: !taskbarItems.isEmpty))
                     
-                    Spacer(minLength: 6)
+                    Spacer()
                     
                     // Right section: Tray + Trash + Clock + Show Desktop
                     HStack(spacing: 0) {
@@ -85,9 +85,8 @@ struct TaskbarView: View {
                         
                         ShowDesktopButton()
                     }
-                    .modifier(TaskbarGroup())
                 }
-                .padding(.horizontal, 6)
+                .padding(.horizontal, 4)
                 .contentShape(Rectangle()) // Make empty area clickable
                 .contextMenu {
                     Button("Settings") {
@@ -99,7 +98,8 @@ struct TaskbarView: View {
                     }
                 }
             }
-            .frame(height: taskbarHeight)
+            .frame(width: geometry.size.width, height: taskbarHeight)
+            .macGlass(cornerRadius: 0) // one continuous surface from edge to edge
         }
         .frame(height: taskbarHeight)
         .onAppear {
@@ -273,37 +273,6 @@ struct TaskbarView: View {
     
     private func toggleStartMenu() {
         startMenuController.toggle(near: screen, taskbarHeight: taskbarHeight)
-    }
-}
-
-// MARK: - Glass group
-
-/// A floating glass capsule holding related items
-struct TaskbarGroup: ViewModifier {
-    var isVisible = true
-    
-    func body(content: Content) -> some View {
-        if isVisible {
-            content
-                .padding(.horizontal, 6)
-                .frame(height: 44) // full height stays clickable
-                .background(
-                    Color.clear
-                        .frame(height: MacStyle.barHeight)
-                        .macGlass(cornerRadius: MacStyle.barCorner)
-                )
-                .modifier(TaskbarForeground())
-        }
-    }
-}
-
-/// Text and symbols follow the same appearance as the glass behind them
-private struct TaskbarForeground: ViewModifier {
-    @ObservedObject private var settings = SettingsManager.shared
-    @Environment(\.colorScheme) private var systemScheme
-    
-    func body(content: Content) -> some View {
-        content.environment(\.colorScheme, MacStyle.scheme(for: settings, system: systemScheme))
     }
 }
 

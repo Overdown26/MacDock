@@ -3,10 +3,6 @@ import AppKit
 
 /// Shared look: Liquid Glass on macOS 26 and later, a system material on earlier versions
 enum MacStyle {
-    /// Height of the taskbar glass inside the 44 pt taskbar window. The whole window stays
-    /// clickable, so icons can still be hit by pushing the pointer to the screen edge.
-    static let barHeight: CGFloat = 40
-    static let barCorner: CGFloat = 20
     static let itemCorner: CGFloat = 12
     static let panelCorner: CGFloat = 24
     /// Transparent space around a floating panel so its glass edge is not cut off
