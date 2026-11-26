@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import ServiceManagement
 
 /// Application delegate for MacDock
 class AppDelegate: NSObject, NSApplicationDelegate {
@@ -71,6 +72,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Command on its own opens Start (disable with: defaults write com.macdock.app commandOpensStart -bool NO)
         if UserDefaults.standard.object(forKey: "commandOpensStart") as? Bool ?? true {
             startWhenPermitted { StartKeyMonitor.shared.start() }
+        }
+        
+        // The login item remembers where the app was when it was registered: point it at the
+        // installed copy
+        if SettingsManager.shared.launchAtLogin && Bundle.main.bundlePath.hasPrefix("/Applications/") {
+            try? SMAppService.mainApp.register()
         }
         
         // Create taskbars
