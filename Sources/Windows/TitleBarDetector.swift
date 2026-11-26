@@ -40,7 +40,7 @@ final class TitleBarDetector {
     /// Asking Accessibility about a point on one of MacDock's own windows is answered inside
     /// this process, on the calling thread: the interface would be read off the main thread,
     /// which crashes. Such points are discarded before asking.
-    private func isOnOwnWindow(_ point: CGPoint) -> Bool {
+    func isOnOwnWindow(_ point: CGPoint) -> Bool {
         let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
         let ownPid = ProcessInfo.processInfo.processIdentifier
         // Front to back

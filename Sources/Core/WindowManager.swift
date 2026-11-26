@@ -127,6 +127,11 @@ class WindowManager {
         
         if result == .success, let closeButton = closeButtonRef {
             let pressResult = AXUIElementPerformAction(closeButton as! AXUIElement, kAXPressAction as CFString)
+            if pressResult == .success {
+                var pid: pid_t = 0
+                AXUIElementGetPid(window, &pid)
+                DispatchQueue.main.async { QuitOnClose.shared.userClosed(pid) }
+            }
             return pressResult == .success
         }
         return false

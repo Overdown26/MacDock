@@ -359,6 +359,13 @@ struct BehaviorSettingsContent: View {
                         .toggleStyle(.switch)
                 }
                 
+                SettingRow(title: "Quit apps with their last window",
+                           subtitle: "Closing the last window quits the app. Finder and Claude always stay") {
+                    Toggle("", isOn: Binding(get: { QuitOnClose.shared.isEnabled },
+                                             set: { QuitOnClose.shared.isEnabled = $0 }))
+                        .toggleStyle(.switch)
+                }
+                
                 SettingRow(title: "Close with middle click") {
                     Toggle("", isOn: $settings.middleClickCloses)
                         .toggleStyle(.switch)

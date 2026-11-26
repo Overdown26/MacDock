@@ -157,6 +157,13 @@ struct TaskbarItemView: View {
             }
         }
         
+        // Exception to quitting with the last window
+        if let id = item.app.nsApp?.bundleIdentifier, !QuitOnClose.alwaysKept.contains(id) {
+            Toggle("Keep Running Without Windows", isOn: Binding(
+                get: { QuitOnClose.shared.keptByUser.contains(id) },
+                set: { QuitOnClose.shared.setKeepRunning($0, bundleId: id) }))
+        }
+        
         // Last, away from the other options (only for the one icon of a whole app)
         if item.window == nil {
             Divider()

@@ -69,6 +69,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             startWhenPermitted { SwitcherController.shared.start() }
             startWhenPermitted { CommandTabRestorer.shared.start() }
         }
+        // Closing the last window quits the app (switch in Settings > Behavior)
+        startWhenPermitted { QuitOnClose.shared.start() }
         
         // Command on its own opens Start (disable with: defaults write com.macdock.app commandOpensStart -bool NO)
         if UserDefaults.standard.object(forKey: "commandOpensStart") as? Bool ?? true {
