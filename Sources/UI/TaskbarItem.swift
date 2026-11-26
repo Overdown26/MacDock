@@ -189,11 +189,9 @@ struct TaskbarItemView: View {
             } else {
                 openNewWindowForApp(app: nsApp)
             }
-        } else if settings.groupWindows && freshWindows.count > 1 {
-            // Grouped mode with multiple windows - show preview instead of minimize/restore
-            showPreviewImmediately()
         } else {
-            // Grouped mode with single window - normal behavior
+            // One icon for the whole app. The list of windows is for the pointer resting on it
+            ThumbnailPreviewController.shared.hideImmediately()
             handleAppClick(app: nsApp, windows: freshWindows)
         }
         
@@ -201,12 +199,6 @@ struct TaskbarItemView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             appMonitor.updateRunningApps()
         }
-    }
-    
-    private func showPreviewImmediately() {
-        let anchorX = currentFrame.midX
-        let anchorRect = CGRect(x: anchorX, y: 0, width: 1, height: 1)
-        ThumbnailPreviewController.shared.showPreview(for: item.app, near: anchorRect, screen: screen)
     }
     
     /// Grouped mode: one window toggles like in Windows; several are handled together
@@ -221,7 +213,7 @@ struct TaskbarItemView: View {
             } else {
                 app.hide()
             }
-        } else if let window = windows.first {
+        } else if let window = windows.first(where: { !$0.isMinimized }) ?? windows.first {
             windowManager.activate(window: window.axElement, app: app)
         }
     }
