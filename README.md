@@ -1,5 +1,18 @@
 # MacDock
 
+> ## About this fork
+> Fork of [FChatin/MacDock](https://github.com/FChatin/MacDock). All credit for the original app goes to its author.
+>
+> Changes made here:
+> - Windows 11 style taskbar and list-style Start menu (opened with the Command key), with a Liquid Glass look
+> - Window engine: maximize, edge and corner snapping, exact restore, Option+Tab between windows, Command+Tab restores minimized windows
+> - Calendar flyout, battery indicator, eject button for external drives, draggable app icons
+> - Removed the search box, trash, show desktop button and forced Finder pin; window titles instead of thumbnails
+> - No Screen Recording permission needed; crash, race condition and launch hang fixes
+> - Interface text translated to English
+>
+> Parts of the original description below may no longer match this fork.
+
 A feature-rich Windows-style taskbar for macOS. Brings the familiar Windows taskbar experience to your Mac with modern design and extensive customization.
 
 ![MacDock](https://img.shields.io/badge/macOS-13.0+-blue.svg)
