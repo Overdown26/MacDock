@@ -346,20 +346,8 @@ class ThumbnailPreviewController {
     private func selectWindow(_ window: AppWindow, app: NSRunningApplication?) {
         guard let app = app else { return }
         
-        let windowManager = WindowManager.shared
-        let isMinimized = windowManager.isMinimized(window: window.axElement)
-        
-        if isMinimized {
-            // Window is minimized - restore it
-            windowManager.restore(window: window.axElement, app: app)
-            app.activate(options: .activateIgnoringOtherApps)
-        } else if app.isActive {
-            // App is active and window is visible - minimize just this window
-            windowManager.minimize(window: window.axElement, app: app)
-        } else {
-            // App not active - activate and focus this window
-            windowManager.activate(window: window.axElement, app: app)
-        }
+        // Como en Windows: elegir una vista previa siempre muestra esa ventana
+        WindowManager.shared.activate(window: window.axElement, app: app)
         
         hidePreview(delay: 0)
     }

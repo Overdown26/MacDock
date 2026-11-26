@@ -71,12 +71,6 @@ struct TaskbarItemView: View {
             )
         }
         .buttonStyle(.plain)
-        .simultaneousGesture(
-            TapGesture(count: 2).onEnded {
-                // Double-click: Maximize above taskbar
-                handleDoubleClick()
-            }
-        )
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.15)) {
                 isHovered = hovering
@@ -211,20 +205,13 @@ struct TaskbarItemView: View {
     // MARK: - Actions
     
     private func handleClick() {
-        debugLog("handleClick() triggered for: \(item.app.name)")
-        
-        guard let nsApp = item.app.nsApp else { 
-            debugLog("  -> nsApp is nil, returning")
-            return 
-        }
+        guard let nsApp = item.app.nsApp else { return }
         
         // ALWAYS get fresh window list from the system
         let freshWindows = windowManager.getWindows(for: nsApp)
-        debugLog("  -> Fresh windows count: \(freshWindows.count)")
         
         // If app has no windows at all, open a new one
         if freshWindows.isEmpty {
-            debugLog("  -> No windows exist, opening new window")
             openNewWindowForApp(app: nsApp)
             return
         }
@@ -233,20 +220,16 @@ struct TaskbarItemView: View {
             // Separate window mode - handle individual window
             let windowExists = freshWindows.contains { $0.id == window.id }
             if windowExists {
-                debugLog("  -> Has valid window, calling handleWindowClick")
-                handleWindowClick(window: window, app: nsApp)
+                windowManager.toggle(window: window.axElement, app: nsApp, behavior: settings.clickBehavior)
             } else {
-                debugLog("  -> Window no longer exists, opening new window")
                 openNewWindowForApp(app: nsApp)
             }
         } else if settings.groupWindows && freshWindows.count > 1 {
             // Grouped mode with multiple windows - show preview instead of minimize/restore
-            debugLog("  -> Grouped mode with \(freshWindows.count) fresh windows, showing preview")
             showPreviewImmediately()
         } else {
             // Grouped mode with single window - normal behavior
-            debugLog("  -> Grouped mode (single window), calling handleAppClick")
-            handleAppClick(app: nsApp)
+            handleAppClick(app: nsApp, windows: freshWindows)
         }
         
         // Update UI after action
@@ -261,110 +244,24 @@ struct TaskbarItemView: View {
         ThumbnailPreviewController.shared.showPreview(for: item.app, near: anchorRect, screen: screen)
     }
     
-    private func debugLog(_ message: String) {
-        let logFile = "/tmp/macdock_debug.txt"
-        let timestamp = DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)
-        let line = "[\(timestamp)] \(message)\n"
-        
-        if let data = line.data(using: .utf8) {
-            if FileManager.default.fileExists(atPath: logFile) {
-                if let handle = FileHandle(forWritingAtPath: logFile) {
-                    handle.seekToEndOfFile()
-                    handle.write(data)
-                    handle.closeFile()
-                }
-            } else {
-                FileManager.default.createFile(atPath: logFile, contents: data)
-            }
-        }
-    }
-    
-    private func handleWindowClick(window: AppWindow, app: NSRunningApplication) {
-        debugLog("handleWindowClick - window: \(window.title), app: \(app.localizedName ?? "?")")
-        
-        // Get fresh minimized state
-        let isMinimized = windowManager.isMinimized(window: window.axElement)
-        let wasHidden = app.isHidden
-        debugLog("  isMinimized: \(isMinimized), app.isActive: \(app.isActive), app.isHidden: \(wasHidden)")
-        
-        // First, ALWAYS unhide the app if hidden
-        if wasHidden {
-            debugLog("  -> Unhiding app first")
-            app.unhide()
-            // Give macOS time to unhide
-            usleep(100000) // 100ms
-        }
-        
-        if isMinimized {
-            debugLog("  -> Restoring minimized window")
-            windowManager.restore(window: window.axElement, app: app)
-            app.activate(options: .activateIgnoringOtherApps)
-        } else if app.isActive && !wasHidden {
-            debugLog("  -> App active (not hidden), minimizing THIS window only")
-            // In separate window mode, ALWAYS minimize just this specific window
-            // Not the entire app (app.hide() would hide all windows)
-            windowManager.minimize(window: window.axElement, app: app)
-        } else {
-            debugLog("  -> Activating window")
-            // Activate the app first
-            app.activate(options: .activateIgnoringOtherApps)
-            
-            // Then raise the specific window
-            usleep(50000) // 50ms
-            AXUIElementPerformAction(window.axElement, kAXRaiseAction as CFString)
-            
-            debugLog("  -> Window raised")
-        }
-    }
-    
-    private func handleAppClick(app: NSRunningApplication) {
-        // Special handling for Finder
-        let isFinder = app.bundleIdentifier == "com.apple.finder"
-        
-        debugLog("handleAppClick: \(app.localizedName ?? "unknown") (isFinder: \(isFinder))")
-        
-        // Refresh windows list
-        let currentWindows = windowManager.getWindows(for: app)
-        debugLog("  currentWindows.count: \(currentWindows.count)")
-        
-        // Check if any window is minimized
-        let hasMinimizedWindows = currentWindows.contains { windowManager.isMinimized(window: $0.axElement) }
-        let allMinimized = currentWindows.isEmpty || currentWindows.allSatisfy { windowManager.isMinimized(window: $0.axElement) }
-        
-        debugLog("  hasMinimizedWindows: \(hasMinimizedWindows), allMinimized: \(allMinimized)")
-        
-        if currentWindows.isEmpty {
-            debugLog("  -> No windows, opening new window for app")
-            openNewWindowForApp(app: app)
-            return
-        }
-        
-        if allMinimized {
-            debugLog("  -> All minimized, restoring")
-            // All windows are minimized - restore them
+    /// Grouped mode: one window toggles like in Windows; several are handled together
+    private func handleAppClick(app: NSRunningApplication, windows: [AppWindow]) {
+        if windows.count == 1, let window = windows.first {
+            windowManager.toggle(window: window.axElement, app: app, behavior: settings.clickBehavior)
+        } else if windows.allSatisfy({ $0.isMinimized }) {
             windowManager.restoreAll(for: app)
         } else if app.isActive {
-            debugLog("  -> App active, minimizing")
-            // App is active and has visible windows - minimize all
             if settings.clickBehavior == .minimize {
                 windowManager.minimizeAll(for: app)
             } else {
                 app.hide()
             }
-        } else {
-            debugLog("  -> App not active, activating")
-            // App is not active - activate it and bring windows to front
-            app.activate(options: .activateIgnoringOtherApps)
-            
-            // Also restore any minimized windows
-            if hasMinimizedWindows {
-                windowManager.restoreAll(for: app)
-            }
+        } else if let window = windows.first {
+            windowManager.activate(window: window.axElement, app: app)
         }
     }
     
     private func openNewFinderWindow() {
-        debugLog("openNewFinderWindow() called")
         
         // Method: Open home folder URL directly with Finder
         let homeURL = URL(fileURLWithPath: NSHomeDirectory())
@@ -375,15 +272,8 @@ struct TaskbarItemView: View {
             config.activates = true
             
             // Open the folder with Finder specifically
-            NSWorkspace.shared.open([homeURL], withApplicationAt: finderURL, configuration: config) { app, error in
-                if let error = error {
-                    self.debugLog("openNewFinderWindow() - Error: \(error)")
-                } else {
-                    self.debugLog("openNewFinderWindow() - Success!")
-                }
-            }
+            NSWorkspace.shared.open([homeURL], withApplicationAt: finderURL, configuration: config)
         } else {
-            debugLog("openNewFinderWindow() - Could not find Finder!")
             // Fallback
             NSWorkspace.shared.open(homeURL)
         }
@@ -410,7 +300,6 @@ struct TaskbarItemView: View {
     }
     
     private func openNewWindowForApp(app: NSRunningApplication) {
-        debugLog("openNewWindowForApp: \(app.localizedName ?? "unknown")")
         
         let bundleId = app.bundleIdentifier ?? ""
         
@@ -430,27 +319,19 @@ struct TaskbarItemView: View {
         ]
         
         if browserBundleIds.contains(bundleId), let bundleURL = app.bundleURL {
-            debugLog("  -> Browser detected, using --new-window")
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
             process.arguments = ["-a", bundleURL.path, "--args", "--new-window"]
             
-            do {
-                try process.run()
-                debugLog("  -> Browser opened with --new-window")
-            } catch {
-                debugLog("  -> Error: \(error)")
-            }
+            try? process.run()
             return
         }
         
         guard let bundleURL = app.bundleURL else {
-            debugLog("  -> No bundleURL, just activating")
             app.activate(options: .activateIgnoringOtherApps)
             return
         }
         
-        debugLog("  -> Opening app via bundleURL: \(bundleURL.path)")
         
         // Generic app: open and send Cmd+N
         let process = Process()
@@ -460,15 +341,12 @@ struct TaskbarItemView: View {
         do {
             try process.run()
             process.waitUntilExit()
-            debugLog("  -> open command executed")
             
             // Wait a bit and then try Cmd+N
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                self.debugLog("  -> Sending Cmd+N")
                 self.sendCmdN(to: app)
             }
         } catch {
-            debugLog("  -> Error: \(error)")
             app.activate(options: .activateIgnoringOtherApps)
         }
     }
@@ -486,62 +364,7 @@ struct TaskbarItemView: View {
         if let appleScript = NSAppleScript(source: script) {
             var error: NSDictionary?
             appleScript.executeAndReturnError(&error)
-            if let error = error {
-                debugLog("  -> AppleScript error: \(error)")
-            } else {
-                debugLog("  -> Cmd+N sent successfully")
-            }
         }
-    }
-    
-    // MARK: - Double Click (Maximize/Restore Toggle)
-    
-    private func handleDoubleClick() {
-        debugLog("handleDoubleClick() for: \(item.app.name)")
-        
-        guard let nsApp = item.app.nsApp else { return }
-        
-        // Get the window to toggle
-        var targetWindow: AXUIElement?
-        
-        if let window = item.window {
-            targetWindow = window.axElement
-        } else {
-            let windows = windowManager.getWindows(for: nsApp)
-            targetWindow = windows.first?.axElement
-        }
-        
-        guard let window = targetWindow else { return }
-        
-        // Check if window is already maximized
-        let currentSize = windowManager.getSize(window: window)
-        let currentPos = windowManager.getPosition(window: window)
-        
-        if let screen = NSScreen.main {
-            let screenFrame = screen.frame
-            let taskbarHeight: CGFloat = 44
-            let menuBarHeight: CGFloat = 40
-            let maxHeight = screenFrame.height - menuBarHeight - taskbarHeight
-            
-            // If window is near maximized (within 20 pixels), shrink to 50%
-            if currentSize.height > maxHeight - 20 && currentSize.width > screenFrame.width - 20 {
-                debugLog("  -> Already maximized, shrinking to 50%")
-                
-                let newWidth = screenFrame.width * 0.5
-                let newHeight = maxHeight * 0.7
-                let newX = (screenFrame.width - newWidth) / 2
-                let newY = menuBarHeight + (maxHeight - newHeight) / 2
-                
-                windowManager.setPosition(window: window, position: CGPoint(x: newX, y: newY))
-                windowManager.setSize(window: window, size: CGSize(width: newWidth, height: newHeight))
-            } else {
-                debugLog("  -> Maximizing above taskbar")
-                windowManager.maximizeAboveTaskbar(window: window, taskbarHeight: taskbarHeight)
-            }
-        }
-        
-        // Activate the app
-        nsApp.activate(options: .activateIgnoringOtherApps)
     }
     
     // MARK: - Middle Click
@@ -568,7 +391,6 @@ struct TaskbarItemView: View {
         hoverTimer?.invalidate()
         
         let windowCount = item.app.windows.count
-        debugLog("HOVER(\(hovering)): \(item.app.name), windows=\(windowCount), showThumbnails=\(settings.showThumbnails), groupWindows=\(settings.groupWindows)")
         
         if hovering {
             // Show preview if showThumbnails is ON and there are windows
@@ -580,7 +402,6 @@ struct TaskbarItemView: View {
                 let anchorX = currentFrame.midX != 0 ? currentFrame.midX : screen.frame.midX
                 let specificWindow = item.window // For non-grouped mode, this is the specific window
                 
-                debugLog("  -> Scheduling preview in 0.2s")
                 
                 hoverTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { _ in
                     let anchorRect = CGRect(x: anchorX, y: 0, width: 1, height: 1)

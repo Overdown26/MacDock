@@ -12,76 +12,110 @@ class WindowManager {
     
     private init() {}
     
+    /// Las llamadas de Accesibilidad que cambian ventanas pueden bloquear cientos de
+    /// milisegundos (restaurar tarda ~375 ms), así que nunca van en el hilo principal.
+    private let actionQueue = DispatchQueue(label: "com.macdock.window-actions", qos: .userInteractive)
+    
     // MARK: - Window State Operations
     
-    /// Minimize a window
-    @discardableResult
-    func minimize(window: AXUIElement, app: NSRunningApplication? = nil) -> Bool {
-        NSLog("WindowManager.minimize() called")
-        
-        // Check permission first
-        guard WindowManager.hasAccessibilityPermission() else {
-            NSLog("❌ minimize failed: No accessibility permission!")
-            return false
+    /// Minimize a window and give focus to the next one, as Windows does
+    func minimize(window: AXUIElement, app: NSRunningApplication? = nil) {
+        actionQueue.async {
+            let id = self.windowID(of: window)
+            guard self.setMinimized(window, true) else { return }
+            self.focusNextWindow(excluding: [id])
         }
-        
-        // First activate the app to ensure the window can be minimized
-        if let app = app {
-            NSLog("Activating app: %@", app.localizedName ?? "unknown")
-            app.activate()
-            usleep(50000) // 50ms delay
-        }
-        
-        // Use kCFBooleanTrue explicitly for better compatibility
-        let result = AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
-        NSLog("AXUIElementSetAttributeValue result: %d (0=success)", result.rawValue)
-        
-        if result == .success {
-            // Verify it actually minimized
-            usleep(100000) // 100ms
-            let nowMinimized = isMinimized(window: window)
-            NSLog("Window minimized state after: %@", nowMinimized ? "true" : "false")
-            
-            // Activate MacDock to prevent other windows from coming forward
-            DispatchQueue.main.async {
-                NSApp.activate(ignoringOtherApps: true)
-            }
-        }
-        
-        return result == .success
     }
     
-    /// Restore (unminimize) a window
-    @discardableResult
-    func restore(window: AXUIElement, app: NSRunningApplication? = nil) -> Bool {
-        let result = AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
-        
-        if result == .success {
-            // Raise the window to bring it to front
-            AXUIElementPerformAction(window, kAXRaiseAction as CFString)
-            
-            // Activate the application
-            if let app = app {
-                app.activate()
-            }
+    /// Restore (unminimize) a window and bring it to front
+    func restore(window: AXUIElement, app: NSRunningApplication? = nil) {
+        actionQueue.async {
+            if app?.isHidden == true { app?.unhide() }
+            guard self.setMinimized(window, false) else { return }
+            if let app = app { self.focus(window, of: app) }
         }
-        
-        return result == .success
     }
     
     /// Activate a window and bring it to front
-    @discardableResult
-    func activate(window: AXUIElement, app: NSRunningApplication) -> Bool {
-        // First, unminimize if needed
+    func activate(window: AXUIElement, app: NSRunningApplication) {
+        actionQueue.async {
+            if app.isHidden { app.unhide() }
+            if self.isMinimized(window: window) { self.setMinimized(window, false) }
+            self.focus(window, of: app)
+        }
+    }
+    
+    /// Taskbar click on a single window: minimized -> restore, focused -> minimize, otherwise -> focus
+    func toggle(window: AXUIElement, app: NSRunningApplication, behavior: SettingsManager.ClickBehavior) {
         if isMinimized(window: window) {
             restore(window: window, app: app)
+        } else if !app.isHidden && isFocused(window: window, of: app) {
+            if behavior == .hide { app.hide() } else { minimize(window: window, app: app) }
+        } else {
+            activate(window: window, app: app)
         }
-        
-        // Raise the window
+    }
+    
+    @discardableResult
+    private func setMinimized(_ window: AXUIElement, _ value: Bool) -> Bool {
+        let flag: CFBoolean = value ? kCFBooleanTrue : kCFBooleanFalse
+        return AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, flag) == .success
+    }
+    
+    /// Raises only this window. `AXFrontmost` would also raise the app's other windows,
+    /// so it is used only if the normal activation did not take effect.
+    private func focus(_ window: AXUIElement, of app: NSRunningApplication) {
+        let appElement = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
         AXUIElementPerformAction(window, kAXRaiseAction as CFString)
-        
-        // Activate the application
-        return app.activate()
+        app.activate(options: .activateIgnoringOtherApps)
+        usleep(80_000) // fuera del hilo principal: solo para comprobar el resultado
+        if !isFrontmost(appElement) {
+            AXUIElementSetAttributeValue(appElement, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+        }
+    }
+    
+    private func isFrontmost(_ appElement: AXUIElement) -> Bool {
+        var ref: CFTypeRef?
+        AXUIElementCopyAttributeValue(appElement, kAXFrontmostAttribute as CFString, &ref)
+        return (ref as? Bool) ?? false
+    }
+    
+    /// Topmost remaining normal window of another regular app (or the same one)
+    private func focusNextWindow(excluding ids: Set<CGWindowID>) {
+        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+        let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
+        let ownPid = ProcessInfo.processInfo.processIdentifier
+        for info in list {
+            guard (info[kCGWindowLayer as String] as? Int) == 0,
+                  let id = info[kCGWindowNumber as String] as? CGWindowID, !ids.contains(id),
+                  let pid = info[kCGWindowOwnerPID as String] as? pid_t, pid != ownPid,
+                  let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular,
+                  let window = getWindows(for: app).first(where: { windowID(of: $0.axElement) == id })
+            else { continue }
+            focus(window.axElement, of: app)
+            return
+        }
+    }
+    
+    func windowID(of window: AXUIElement) -> CGWindowID {
+        var id: CGWindowID = 0
+        _ = _AXUIElementGetWindow(window, &id)
+        return id
+    }
+    
+    /// True if this window is the one receiving input
+    func isFocused(window: AXUIElement, of app: NSRunningApplication) -> Bool {
+        guard app.isActive, let focused = focusedWindow(of: app) else { return false }
+        return CFEqual(focused, window)
+    }
+    
+    func focusedWindow(of app: NSRunningApplication) -> AXUIElement? {
+        let appElement = AXUIElementCreateApplication(app.processIdentifier)
+        var ref: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(appElement, kAXFocusedWindowAttribute as CFString, &ref) == .success,
+              let value = ref else { return nil }
+        return (value as! AXUIElement)
     }
     
     /// Close a window
@@ -252,33 +286,26 @@ class WindowManager {
     
     /// Minimize all windows of an application
     func minimizeAll(for app: NSRunningApplication) {
-        // First activate the app
-        app.activate()
-        usleep(100000) // 100ms delay
-        
-        let windows = getWindows(for: app)
-        for window in windows {
-            if !isMinimized(window: window.axElement) {
-                minimize(window: window.axElement, app: nil) // app already activated
+        actionQueue.async {
+            var ids: Set<CGWindowID> = []
+            for window in self.getWindows(for: app) where !window.isMinimized {
+                ids.insert(self.windowID(of: window.axElement))
+                self.setMinimized(window.axElement, true)
             }
-        }
-        
-        // Activate MacDock to prevent macOS from bringing another window forward
-        DispatchQueue.main.async {
-            NSApp.activate(ignoringOtherApps: true)
+            if !ids.isEmpty { self.focusNextWindow(excluding: ids) }
         }
     }
     
     /// Restore all windows of an application
     func restoreAll(for app: NSRunningApplication) {
-        let windows = getWindows(for: app)
-        for window in windows {
-            if isMinimized(window: window.axElement) {
-                restore(window: window.axElement, app: nil) // don't activate yet
+        actionQueue.async {
+            if app.isHidden { app.unhide() }
+            let windows = self.getWindows(for: app)
+            for window in windows where window.isMinimized {
+                self.setMinimized(window.axElement, false)
             }
+            if let first = windows.first { self.focus(first.axElement, of: app) }
         }
-        // Activate at the end
-        app.activate()
     }
     
     // MARK: - Window Resize
