@@ -31,7 +31,7 @@ class TaskbarWindow: ActiveAppearancePanel {
         self.isOpaque = false
         self.backgroundColor = .clear
         self.hasShadow = false // a shadow would draw a dark line where the windows meet the bar
-        // Use very high window level to appear over fullscreen apps
+        // Above ordinary windows; hidden by MultiMonitorManager while an app is in full screen
         self.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.screenSaverWindow)) - 1)
         self.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
         
@@ -69,14 +69,20 @@ class MultiMonitorManager {
     private var taskbarWindows: [TaskbarWindow] = []
     private let appMonitor: AppMonitor
     private var screenObserver: NSObjectProtocol?
+    private var workspaceObservers: [NSObjectProtocol] = []
+    private var fullScreenTimer: Timer?
+    private let fullScreenQueue = DispatchQueue(label: "com.macdock.full-screen", qos: .userInitiated)
     
     init(appMonitor: AppMonitor) {
         self.appMonitor = appMonitor
         setupTaskbars()
         observeScreenChanges()
+        observeFullScreen()
     }
     
     deinit {
+        fullScreenTimer?.invalidate()
+        workspaceObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         if let observer = screenObserver {
             NotificationCenter.default.removeObserver(observer)
         }
@@ -101,6 +107,45 @@ class MultiMonitorManager {
         window.orderFront(nil)
         
         taskbarWindows.append(window)
+    }
+    
+    /// Space changes are announced; full screen inside an app (a video) is found by the timer
+    private func observeFullScreen() {
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didActivateApplicationNotification] {
+            workspaceObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.updateVisibility()
+            })
+        }
+        fullScreenTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            self?.updateVisibility()
+        }
+        fullScreenTimer?.tolerance = 0.1
+    }
+    
+    private func updateVisibility() {
+        guard let primary = NSScreen.screens.first else { return }
+        let bars = taskbarWindows.map { bar in
+            (bar, WindowGeometry.axRect(fromCocoa: bar.targetScreen.frame, primaryHeight: primary.frame.height))
+        }
+        fullScreenQueue.async {
+            let states = bars.map { ($0.0, FullScreenDetector.isFullScreen($0.1)) }
+            DispatchQueue.main.async {
+                for (bar, isFullScreen) in states where bar.isVisible == isFullScreen {
+                    if isFullScreen {
+                        CalendarController.shared.close()
+                        EjectController.shared.close()
+                        WeatherController.shared.close()
+                        StartMenuController.shared.close()
+                        ThumbnailPreviewController.shared.hideImmediately()
+                        Tooltip.shared.hide()
+                        bar.orderOut(nil)
+                    } else {
+                        bar.orderFront(nil)
+                    }
+                }
+            }
+        }
     }
     
     private func observeScreenChanges() {
