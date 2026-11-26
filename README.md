@@ -9,6 +9,9 @@
 > - Calendar flyout, battery indicator, eject button for external drives, draggable app icons
 > - Temperature of a chosen city (Mexico City by default), from [Open-Meteo](https://open-meteo.com). It is the only feature that uses the network: it sends the city's coordinates and the search text, without using the Mac's location
 > - Removed the search box, trash, show desktop and Task View buttons, forced Finder pin and notification badges; window titles instead of thumbnails
+> - Closing an app's last window quits it (Finder and Claude stay; any app can be kept running from its icon menu)
+> - Minimizing without animation by hiding the app, from the taskbar and the yellow button of single-window apps
+> - The taskbar hides while an app is in full screen; one click handles all windows of an app
 > - No Screen Recording permission needed; crash, race condition and launch hang fixes
 > - Interface text translated to English
 >
