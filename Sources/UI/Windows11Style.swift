@@ -23,7 +23,7 @@ enum Win11 {
 
     /// Segoe UI is Microsoft's and is not part of macOS. It (or Selawik, Microsoft's open
     /// substitute) is used when installed; otherwise the system font.
-    private static let fontName: String? = ["Segoe UI Variable", "SegoeUI", "Segoe UI", "Selawik"]
+    private static let fontName: String? = ["Segoe UI Variable", "SegoeUI", "Segoe UI", "Selawik-Regular"]
         .first { NSFont(name: $0, size: 12) != nil }
 
     static func font(_ size: CGFloat) -> Font {
