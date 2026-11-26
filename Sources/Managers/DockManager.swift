@@ -58,46 +58,44 @@ class DockManager {
     
     /// Check if dock is set to auto-hide
     func isDockAutoHidden() -> Bool {
-        let defaults = UserDefaults(suiteName: "com.apple.dock")
-        return defaults?.bool(forKey: "autohide") ?? false
+        (dockValue("autohide") as? Bool) ?? false
     }
     
     private func currentDelay() -> Double? {
-        runShellCommand("defaults read com.apple.dock autohide-delay 2>/dev/null").flatMap(Double.init)
+        (dockValue("autohide-delay") as? NSNumber)?.doubleValue
     }
     
     // MARK: - Private
     
+    // Preferences are read and written directly: waiting for a shell command on the main
+    // thread could hang MacDock while it was starting
+    private let dockDomain = "com.apple.dock" as CFString
+    
+    private func dockValue(_ key: String) -> Any? {
+        CFPreferencesAppSynchronize(dockDomain)
+        return CFPreferencesCopyAppValue(key as CFString, dockDomain)
+    }
+    
+    /// A nil value removes the key, which restores the system default
+    private func setDockValue(_ value: CFPropertyList?, forKey key: String) {
+        CFPreferencesSetAppValue(key as CFString, value, dockDomain)
+        CFPreferencesAppSynchronize(dockDomain)
+    }
+    
     private func setDockDelay(_ delay: Double?) {
-        if let delay = delay {
-            runShellCommand("defaults write com.apple.dock autohide-delay -float \(delay)")
-        } else {
-            runShellCommand("defaults delete com.apple.dock autohide-delay 2>/dev/null")
-        }
+        setDockValue(delay.map { $0 as CFNumber }, forKey: "autohide-delay")
     }
     
     private func setDockAutoHide(_ autoHide: Bool) {
-        let script = "defaults write com.apple.dock autohide -bool \(autoHide)"
-        runShellCommand(script)
+        setDockValue(autoHide as CFBoolean, forKey: "autohide")
     }
     
+    /// The command keeps running even if MacDock exits right after starting it
     private func restartDock() {
-        runShellCommand("killall Dock")
-    }
-    
-    /// Returns the trimmed output, or nil if the command failed
-    @discardableResult
-    private func runShellCommand(_ command: String) -> String? {
         let task = Process()
-        let output = Pipe()
-        task.executableURL = URL(fileURLWithPath: "/bin/bash")
-        task.arguments = ["-c", command]
-        task.standardOutput = output
-        guard (try? task.run()) != nil else { return nil }
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        task.waitUntilExit()
-        guard task.terminationStatus == 0 else { return nil }
-        return String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
+        task.arguments = ["Dock"]
+        try? task.run()
     }
     
     // MARK: - Pinned Apps
