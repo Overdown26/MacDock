@@ -24,7 +24,8 @@ struct CornerEar: View {
     private func windowOutline(_ ear: CGFloat) -> CGPath {
         let big = ear * 4
         let x = side == .left ? 0.0 : ear - big
-        let rect = CGRect(x: x, y: ear - big, width: big, height: big).insetBy(dx: Self.cover, dy: 0)
+        // The bottom is also held half a point up, over the hairline along the window's lower edge
+        let rect = CGRect(x: x, y: ear - big, width: big, height: big - 0.5).insetBy(dx: Self.cover, dy: 0)
         return Path(roundedRect: rect, cornerSize: CGSize(width: radius + Self.cover, height: radius + Self.cover),
                     style: .continuous).cgPath
     }
