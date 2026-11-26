@@ -103,14 +103,17 @@ struct WindowThumbnail: View {
                             .clipped()
                             .cornerRadius(10)
                     } else {
-                        // Placeholder while loading
+                        // No image of the window: show the app's icon
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(MacStyle.hover)
                             .frame(width: 180, height: 120)
-                            .overlay(
-                                ProgressView()
-                                    .scaleEffect(0.8)
-                            )
+                            .overlay {
+                                if let icon = appIcon {
+                                    Image(nsImage: icon)
+                                        .resizable()
+                                        .frame(width: 48, height: 48)
+                                }
+                            }
                     }
                     
                     // Close button (visible on hover)
@@ -156,8 +159,12 @@ struct WindowThumbnail: View {
     }
     
     private func captureThumbnail() {
-        // Use CGWindowListCreateImage to capture the window
-        // This requires Screen Recording permission
+        // Capturing a window needs the Screen Recording permission. Only check for it: trying
+        // without it makes macOS show its permission dialog every time a preview opens.
+        guard CGPreflightScreenCaptureAccess() else {
+            thumbnail = nil
+            return
+        }
         
         // Get all windows including off-screen ones
         let windowList = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
