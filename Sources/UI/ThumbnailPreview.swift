@@ -208,41 +208,20 @@ class ThumbnailPreviewController {
     
     private init() {}
     
-    private func logToFile(_ message: String) {
-        let logFile = "/tmp/macdock_thumbnail.txt"
-        let timestamp = DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .medium)
-        let line = "[\(timestamp)] \(message)\n"
-        
-        if let data = line.data(using: .utf8) {
-            if FileManager.default.fileExists(atPath: logFile) {
-                if let handle = FileHandle(forWritingAtPath: logFile) {
-                    handle.seekToEndOfFile()
-                    handle.write(data)
-                    handle.closeFile()
-                }
-            } else {
-                FileManager.default.createFile(atPath: logFile, contents: data)
-            }
-        }
-    }
     
     /// Show preview for an app's windows
     func showPreview(for app: RunningApp, near anchor: CGRect, screen: NSScreen, specificWindow: AppWindow? = nil) {
-        logToFile("showPreview called for \(app.name), specificWindow: \(specificWindow?.title ?? "nil")")
         
         guard SettingsManager.shared.showThumbnails else {
-            logToFile("showThumbnails is OFF")
             return
         }
         
         // Fetch FRESH window list from the system
         guard let nsApp = app.nsApp else {
-            logToFile("No nsApp, skipping")
             return
         }
         
         var freshWindows = WindowManager.shared.getWindows(for: nsApp)
-        logToFile("Fresh windows count: \(freshWindows.count)")
         
         // If specificWindow is provided, only show that window
         if let specific = specificWindow {
@@ -254,7 +233,6 @@ class ThumbnailPreviewController {
         }
         
         guard !freshWindows.isEmpty else {
-            logToFile("No windows, skipping")
             return
         }
         
@@ -316,12 +294,10 @@ class ThumbnailPreviewController {
         let screenFrame = screen.frame
         let finalX = max(screenFrame.minX + 8, min(x, screenFrame.maxX - previewWidth - 8))
         
-        logToFile("Showing at x=\(finalX), y=\(y), size=\(previewWidth)x\(previewHeight)")
         
         previewWindow?.setFrame(NSRect(x: finalX, y: y, width: previewWidth, height: previewHeight), display: true)
         previewWindow?.orderFront(nil)
         
-        logToFile("Window ordered front, isVisible=\(previewWindow?.isVisible ?? false)")
     }
     
     /// Hide the preview

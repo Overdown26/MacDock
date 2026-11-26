@@ -359,11 +359,6 @@ struct BehaviorSettingsContent: View {
                         .toggleStyle(.switch)
                 }
                 
-                SettingRow(title: "Otomatik yeniden boyutlandır", subtitle: "Pencereler taskbar ile çakışmasın") {
-                    Toggle("", isOn: $settings.autoResizeWindows)
-                        .toggleStyle(.switch)
-                }
-                
                 SettingRow(title: "Orta tıklama ile kapat") {
                     Toggle("", isOn: $settings.middleClickCloses)
                         .toggleStyle(.switch)

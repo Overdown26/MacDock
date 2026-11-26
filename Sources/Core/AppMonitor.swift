@@ -9,6 +9,9 @@ class AppMonitor: ObservableObject {
     private var observers: [NSObjectProtocol] = []
     private var refreshTimer: Timer?
     private let windowManager = WindowManager.shared
+    private let scanQueue = DispatchQueue(label: "com.macdock.app-monitor", qos: .userInitiated)
+    private var isScanning = false
+    private var scanAgain = false
     
     init() {
         setupObservers()
@@ -57,23 +60,47 @@ class AppMonitor: ObservableObject {
     
     // MARK: - Update
     
-    /// Fetches fresh data for all running applications
+    /// Reading windows through Accessibility takes milliseconds per app (more if one is busy),
+    /// so it happens in the background and the interface is updated only when something changed.
+    /// Call on the main thread.
     func updateRunningApps() {
-        let workspace = NSWorkspace.shared
-        let apps = workspace.runningApplications.filter { app in
+        guard !isScanning else {
+            scanAgain = true
+            return
+        }
+        isScanning = true
+        scanQueue.async { [weak self] in
+            guard let self = self else { return }
+            let apps = self.scan()
+            DispatchQueue.main.async {
+                if apps != self.runningApps {
+                    self.runningApps = apps
+                }
+                self.isScanning = false
+                if self.scanAgain {
+                    self.scanAgain = false
+                    self.updateRunningApps()
+                }
+            }
+        }
+    }
+    
+    private func scan() -> [RunningApp] {
+        let apps = NSWorkspace.shared.runningApplications.filter { app in
             app.activationPolicy == .regular
         }
         
-        var newRunningApps: [RunningApp] = []
-        
-        for app in apps {
+        let newRunningApps: [RunningApp] = apps.map { app in
             var runningApp = RunningApp(nsApp: app)
             runningApp.windows = windowManager.getWindows(for: app)
-            newRunningApps.append(runningApp)
+            if runningApp.isActive, let focused = windowManager.focusedWindow(of: app) {
+                runningApp.focusedWindow = windowManager.windowID(of: focused)
+            }
+            return runningApp
         }
         
         // Sort alphabetically by name
-        self.runningApps = newRunningApps.sorted { $0.name.lowercased() < $1.name.lowercased() }
+        return newRunningApps.sorted { $0.name.lowercased() < $1.name.lowercased() }
     }
     
     // MARK: - Queries

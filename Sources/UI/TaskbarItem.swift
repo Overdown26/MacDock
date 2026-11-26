@@ -90,23 +90,13 @@ struct TaskbarItemView: View {
     
     /// Check if this specific item should be highlighted as active
     private var isItemActive: Bool {
-        guard let nsApp = item.app.nsApp, nsApp.isActive else {
-            return false
-        }
+        guard item.app.isActive else { return false }
         
         // If grouped mode or no specific window, highlight if app is active
-        if settings.groupWindows || item.window == nil {
-            return true
-        }
+        guard !settings.groupWindows, let window = item.window else { return true }
         
-        // In non-grouped mode, only highlight if THIS window is the frontmost
-        if let window = item.window {
-            // Check if this window is the main/key window of the app
-            let isMainWindow = windowManager.isMainWindow(window: window.axElement)
-            return isMainWindow
-        }
-        
-        return true
+        // In non-grouped mode, only highlight the window receiving input
+        return windowManager.windowID(of: window.axElement) == item.app.focusedWindow
     }
     
     private var backgroundColor: Color {

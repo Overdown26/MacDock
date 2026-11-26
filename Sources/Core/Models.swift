@@ -23,6 +23,12 @@ struct AppWindow: Identifiable, Equatable {
     static func == (lhs: AppWindow, rhs: AppWindow) -> Bool {
         return lhs.id == rhs.id
     }
+    
+    /// Same identity and same visible state
+    func looksLike(_ other: AppWindow) -> Bool {
+        return id == other.id && title == other.title && isMinimized == other.isMinimized
+            && size == other.size && position == other.position
+    }
 }
 
 // MARK: - Running App Model
@@ -34,6 +40,9 @@ struct RunningApp: Identifiable, Equatable {
     let nsApp: NSRunningApplication?
     var isActive: Bool
     var windows: [AppWindow]
+    /// Window receiving input, when this app is the active one
+    var focusedWindow: CGWindowID = 0
+    let isHidden: Bool
     
     init(nsApp: NSRunningApplication) {
         self.id = nsApp.bundleIdentifier ?? UUID().uuidString
@@ -41,11 +50,15 @@ struct RunningApp: Identifiable, Equatable {
         self.icon = nsApp.icon
         self.nsApp = nsApp
         self.isActive = nsApp.isActive
+        self.isHidden = nsApp.isHidden
         self.windows = []
     }
     
     static func == (lhs: RunningApp, rhs: RunningApp) -> Bool {
-        return lhs.id == rhs.id && lhs.isActive == rhs.isActive
+        return lhs.id == rhs.id && lhs.isActive == rhs.isActive && lhs.isHidden == rhs.isHidden
+            && lhs.focusedWindow == rhs.focusedWindow
+            && lhs.windows.count == rhs.windows.count
+            && zip(lhs.windows, rhs.windows).allSatisfy { $0.looksLike($1) }
     }
 }
 
@@ -76,7 +89,7 @@ struct TaskbarItem: Identifiable, Equatable {
     }
     
     static func == (lhs: TaskbarItem, rhs: TaskbarItem) -> Bool {
-        return lhs.id == rhs.id
+        return lhs.id == rhs.id && lhs.app == rhs.app
     }
 }
 

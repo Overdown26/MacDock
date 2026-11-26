@@ -209,6 +209,7 @@ class WindowManager {
     func getWindows(for app: NSRunningApplication) -> [AppWindow] {
         let pid = app.processIdentifier
         let appElement = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(appElement, 0.5) // a hung app must not stall the caller
         
         var windowsRef: CFTypeRef?
         let result = AXUIElementCopyAttributeValue(appElement, kAXWindowsAttribute as CFString, &windowsRef)
@@ -330,78 +331,6 @@ class WindowManager {
             return result == .success
         }
         return false
-    }
-    
-    // MARK: - Auto-Resize Windows
-    
-    /// Resize windows that overlap with the taskbar
-    func autoResizeWindowsForTaskbar(taskbarHeight: CGFloat) {
-        guard SettingsManager.shared.autoResizeWindows else { return }
-        
-        let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
-        
-        for app in apps {
-            let windows = getWindows(for: app)
-            
-            for window in windows {
-                adjustWindowForTaskbar(window: window.axElement, taskbarHeight: taskbarHeight)
-            }
-        }
-    }
-    
-    /// Adjust a single window to not overlap with taskbar
-    func adjustWindowForTaskbar(window: AXUIElement, taskbarHeight: CGFloat) {
-        let position = getPosition(window: window)
-        let size = getSize(window: window)
-        
-        NSLog("📐 adjustWindowForTaskbar: pos=(%.0f, %.0f) size=(%.0f x %.0f)", 
-              position.x, position.y, size.width, size.height)
-        
-        // Find the screen containing this window based on window center X
-        let windowCenterX = position.x + size.width / 2
-        var screen = NSScreen.main ?? NSScreen.screens.first!
-        for s in NSScreen.screens {
-            if windowCenterX >= s.frame.minX && windowCenterX < s.frame.maxX {
-                screen = s
-                break
-            }
-        }
-        
-        let screenFrame = screen.frame
-        NSLog("📐 Screen: %@ (%.0f x %.0f) at (%.0f, %.0f)", 
-              screen.localizedName, screenFrame.width, screenFrame.height,
-              screenFrame.origin.x, screenFrame.origin.y)
-        
-        // Calculate screen's top in AX coordinates
-        // AX: (0,0) top-left of primary, y increases DOWN
-        // Cocoa: (0,0) bottom-left of primary, y increases UP
-        let primaryScreen = NSScreen.screens.first { $0.frame.origin == .zero } ?? NSScreen.main!
-        let primaryHeight = primaryScreen.frame.height
-        let screenTopInAX = primaryHeight - screenFrame.maxY
-        
-        // Window position relative to THIS screen
-        let windowYInScreen = position.y - screenTopInAX
-        let windowBottomInScreen = windowYInScreen + size.height
-        let maxAllowedBottom = screenFrame.height - taskbarHeight
-        
-        NSLog("📐 screenTopInAX=%.0f, windowYInScreen=%.0f, windowBottomInScreen=%.0f, maxAllowed=%.0f", 
-              screenTopInAX, windowYInScreen, windowBottomInScreen, maxAllowedBottom)
-        
-        if windowBottomInScreen > maxAllowedBottom {
-            // Window overlaps with taskbar
-            let overflow = windowBottomInScreen - maxAllowedBottom
-            let newHeight = size.height - overflow
-            
-            NSLog("📐 OVERLAP! overflow=%.0f, newHeight=%.0f", overflow, newHeight)
-            
-            if newHeight > 100 {
-                // Shrink height
-                setSize(window: window, size: CGSize(width: size.width, height: newHeight))
-                NSLog("📐 ✅ Auto-resize applied: height %.0f -> %.0f", size.height, newHeight)
-            }
-        } else {
-            NSLog("📐 No overlap, skipping")
-        }
     }
     
     // MARK: - Permissions

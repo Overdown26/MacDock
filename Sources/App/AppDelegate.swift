@@ -71,17 +71,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Create taskbars
         multiMonitorManager = MultiMonitorManager(appMonitor: monitor)
         
-        // Auto-resize windows setup
-        if SettingsManager.shared.autoResizeWindows {
-            // Initial resize for existing windows
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                WindowManager.shared.autoResizeWindowsForTaskbar(taskbarHeight: 48)
-            }
-            
-            // Start observing window resize events
-            WindowResizeObserver.shared.startObserving()
-        }
-        
         // Start middle-click monitoring
         if SettingsManager.shared.middleClickCloses {
             MiddleClickMonitor.shared.startMonitoring()

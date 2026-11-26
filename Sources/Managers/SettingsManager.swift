@@ -49,10 +49,6 @@ class SettingsManager: ObservableObject {
         didSet { UserDefaults.standard.set(showThumbnails, forKey: "showThumbnails") }
     }
     
-    @Published var autoResizeWindows: Bool {
-        didSet { UserDefaults.standard.set(autoResizeWindows, forKey: "autoResizeWindows") }
-    }
-    
     @Published var middleClickCloses: Bool {
         didSet { UserDefaults.standard.set(middleClickCloses, forKey: "middleClickCloses") }
     }
@@ -157,10 +153,6 @@ class SettingsManager: ObservableObject {
             ? UserDefaults.standard.bool(forKey: "showThumbnails")
             : true
         
-        self.autoResizeWindows = UserDefaults.standard.object(forKey: "autoResizeWindows") != nil
-            ? UserDefaults.standard.bool(forKey: "autoResizeWindows")
-            : true
-        
         self.middleClickCloses = UserDefaults.standard.object(forKey: "middleClickCloses") != nil
             ? UserDefaults.standard.bool(forKey: "middleClickCloses")
             : true
@@ -194,7 +186,6 @@ class SettingsManager: ObservableObject {
         groupWindows = true
         clickBehavior = .minimize
         showThumbnails = true
-        autoResizeWindows = true
         middleClickCloses = true
         showAppBadges = true
         hideDockWhileRunning = true
