@@ -343,12 +343,11 @@ struct TaskViewButton: View {
 struct SystemTraySection: View {
     @ObservedObject var appMonitor: AppMonitor
     @ObservedObject var trayManager = TrayManager.shared
-    @ObservedObject var badgeManager = BadgeManager.shared
     
     var body: some View {
         HStack(spacing: 2) {
             ForEach(trayManager.trayApps) { trayApp in
-                TrayAppButton(trayApp: trayApp, badgeCount: badgeManager.getBadge(for: trayApp.id))
+                TrayAppButton(trayApp: trayApp)
             }
         }
     }
@@ -356,7 +355,6 @@ struct SystemTraySection: View {
 
 struct TrayAppButton: View {
     let trayApp: TrayManager.TrayApp
-    let badgeCount: Int
     @State private var isHovered = false
     @ObservedObject var settings = SettingsManager.shared
     
@@ -370,12 +368,6 @@ struct TrayAppButton: View {
                         .frame(width: 16, height: 16)
                         .opacity(trayApp.isRunning ? 1.0 : 0.4)
                         .scaleEffect(isHovered ? 1.1 : 1.0)
-                }
-                
-                // Badge
-                if settings.showAppBadges && badgeCount != 0 {
-                    BadgeView(count: badgeCount)
-                        .offset(x: 6, y: -2)
                 }
             }
         }

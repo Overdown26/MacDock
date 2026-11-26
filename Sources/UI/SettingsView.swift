@@ -364,10 +364,6 @@ struct BehaviorSettingsContent: View {
                         .toggleStyle(.switch)
                 }
                 
-                SettingRow(title: "Notification badges") {
-                    Toggle("", isOn: $settings.showAppBadges)
-                        .toggleStyle(.switch)
-                }
             }
             
             Divider()

@@ -13,7 +13,6 @@ struct TaskbarItemView: View {
     @ObservedObject var settings = SettingsManager.shared
     @ObservedObject var trayManager = TrayManager.shared
     @ObservedObject var blacklistManager = BlacklistManager.shared
-    @ObservedObject var badgeManager = BadgeManager.shared
     @ObservedObject var pinnedAppsManager = PinnedAppsManager.shared
     
     @State private var hoverTimer: Timer?
@@ -26,19 +25,13 @@ struct TaskbarItemView: View {
         Button(action: {
             handleClick()
         }) {
-            ZStack(alignment: .topTrailing) {
+            ZStack {
                 if let icon = item.icon {
                     Image(nsImage: icon)
                         .resizable()
                         .interpolation(.high)
                         .aspectRatio(contentMode: .fit)
                         .frame(width: Win11.iconSize, height: Win11.iconSize)
-                }
-                
-                // Badge
-                if settings.showAppBadges {
-                    BadgeView(count: badgeManager.getBadge(for: item.app.id))
-                        .offset(x: 8, y: -5)
                 }
             }
             .win11Button(width: itemWidth, isActive: isItemActive)

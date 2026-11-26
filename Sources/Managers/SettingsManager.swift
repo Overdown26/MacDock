@@ -53,10 +53,6 @@ class SettingsManager: ObservableObject {
         didSet { UserDefaults.standard.set(middleClickCloses, forKey: "middleClickCloses") }
     }
     
-    @Published var showAppBadges: Bool {
-        didSet { UserDefaults.standard.set(showAppBadges, forKey: "showAppBadges") }
-    }
-    
     @Published var hideDockWhileRunning: Bool {
         didSet { UserDefaults.standard.set(hideDockWhileRunning, forKey: "hideDockWhileRunning") }
     }
@@ -157,10 +153,6 @@ class SettingsManager: ObservableObject {
             ? UserDefaults.standard.bool(forKey: "middleClickCloses")
             : true
         
-        self.showAppBadges = UserDefaults.standard.object(forKey: "showAppBadges") != nil
-            ? UserDefaults.standard.bool(forKey: "showAppBadges")
-            : true
-        
         self.hideDockWhileRunning = UserDefaults.standard.object(forKey: "hideDockWhileRunning") != nil
             ? UserDefaults.standard.bool(forKey: "hideDockWhileRunning")
             : true
@@ -187,7 +179,6 @@ class SettingsManager: ObservableObject {
         clickBehavior = .minimize
         showThumbnails = true
         middleClickCloses = true
-        showAppBadges = true
         hideDockWhileRunning = true
         launchAtLogin = false
         showWindowsOnCurrentMonitorOnly = true

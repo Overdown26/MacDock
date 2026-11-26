@@ -65,7 +65,6 @@ struct WindowThumbnail: View {
     let onSelect: () -> Void
     let onClose: () -> Void
     
-    @State private var thumbnail: NSImage?
     @State private var isMinimized: Bool = false
     
     var body: some View {
@@ -95,15 +94,8 @@ struct WindowThumbnail: View {
                                     .foregroundColor(.secondary)
                                 }
                             )
-                    } else if let thumbnail = thumbnail {
-                        Image(nsImage: thumbnail)
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            .frame(width: 180, height: 120)
-                            .clipped()
-                            .cornerRadius(10)
                     } else {
-                        // No image of the window: show the app's icon
+                        // MacDock never captures the screen: the app's icon stands for the window
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(MacStyle.hover)
                             .frame(width: 180, height: 120)
@@ -145,56 +137,8 @@ struct WindowThumbnail: View {
         }
         .buttonStyle(.plain)
         .onAppear {
-            checkMinimizedAndCapture()
+            isMinimized = WindowManager.shared.isMinimized(window: window.axElement)
         }
-    }
-    
-    private func checkMinimizedAndCapture() {
-        // Check fresh minimized state
-        isMinimized = WindowManager.shared.isMinimized(window: window.axElement)
-        
-        if !isMinimized {
-            captureThumbnail()
-        }
-    }
-    
-    private func captureThumbnail() {
-        // Capturing a window needs the Screen Recording permission. Only check for it: trying
-        // without it makes macOS show its permission dialog every time a preview opens.
-        guard CGPreflightScreenCaptureAccess() else {
-            thumbnail = nil
-            return
-        }
-        
-        // Get all windows including off-screen ones
-        let windowList = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        
-        for windowInfo in windowList {
-            guard let bounds = windowInfo[kCGWindowBounds as String] as? [String: CGFloat],
-                  let windowX = bounds["X"],
-                  let windowY = bounds["Y"],
-                  let windowW = bounds["Width"],
-                  let windowH = bounds["Height"] else {
-                continue
-            }
-            
-            // Match by position (with tolerance for coordinate differences)
-            let posMatch = abs(windowX - window.position.x) < 50 && abs(windowY - window.position.y) < 50
-            // Also match by size similarity
-            let sizeMatch = abs(windowW - window.size.width) < 50 && abs(windowH - window.size.height) < 50
-            
-            if posMatch && sizeMatch {
-                if let windowID = windowInfo[kCGWindowNumber as String] as? CGWindowID {
-                    // Capture the window directly by ID
-                    if let cgImage = CGWindowListCreateImage(.null, .optionIncludingWindow, windowID, [.boundsIgnoreFraming, .nominalResolution]) {
-                        thumbnail = NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
-                        return
-                    }
-                }
-            }
-        }
-        
-        thumbnail = nil
     }
 }
 
