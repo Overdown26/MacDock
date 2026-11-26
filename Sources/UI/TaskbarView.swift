@@ -92,11 +92,11 @@ struct TaskbarView: View {
                 .padding(.horizontal, 4)
                 .contentShape(Rectangle()) // Make empty area clickable
                 .contextMenu {
-                    Button("Ayarlar") {
+                    Button("Settings") {
                         SettingsWindowController.shared.showSettings()
                     }
                     Divider()
-                    Button("MacDock'tan Çık") {
+                    Button("Quit MacDock") {
                         NSApplication.shared.terminate(nil)
                     }
                 }
@@ -305,11 +305,11 @@ struct StartButton: View {
             }
         }
         .contextMenu {
-            Button("Ayarlar") {
+            Button("Settings") {
                 SettingsWindowController.shared.showSettings()
             }
             Divider()
-            Button("MacDock'tan Çık") {
+            Button("Quit MacDock") {
                 NSApplication.shared.terminate(nil)
             }
         }
@@ -377,11 +377,11 @@ struct TrayAppButton: View {
         }
         .help(trayApp.name)
         .contextMenu {
-            Button("Göster") {
+            Button("Show") {
                 TrayManager.shared.activateTrayApp(trayApp)
             }
             Divider()
-            Button("Tepsiden Kaldır") {
+            Button("Remove from Tray") {
                 TrayManager.shared.removeFromTray(bundleId: trayApp.id)
             }
         }
@@ -444,11 +444,11 @@ struct TrashButton: View {
             }
         }
         .contextMenu {
-            Button("Finder'da Aç") {
+            Button("Open in Finder") {
                 NSWorkspace.shared.open(trashURL)
             }
             Divider()
-            Button("Çöpü Boşalt") {
+            Button("Empty Trash") {
                 emptyTrash()
             }
             .disabled(trashCount == 0)
@@ -456,7 +456,7 @@ struct TrashButton: View {
         .onTapGesture(count: 2) {
             NSWorkspace.shared.open(trashURL)
         }
-        .help("Çöp Kutusu\(trashCount > 0 ? " (\(trashCount) öğe)" : "")")
+        .help("Trash\(trashCount > 0 ? " (\(trashCount) \(trashCount == 1 ? "item" : "items"))" : "")")
         .onAppear {
             updateTrashCount()
             timer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { _ in
@@ -512,7 +512,7 @@ struct ShowDesktopButton: View {
                 isHovered = hovering
             }
         }
-        .help("Masaüstünü Göster")
+        .help("Show Desktop")
         .padding(.leading, 2)
     }
     
@@ -560,7 +560,7 @@ struct PinnedAppButton: View {
             }
         }
         .contextMenu {
-            Button("Taskbar'dan Kaldır") {
+            Button("Remove from Taskbar") {
                 PinnedAppsManager.shared.unpin(bundleId: pinnedApp.id)
             }
         }

@@ -77,8 +77,8 @@ class SettingsManager: ObservableObject {
         
         var displayName: String {
             switch self {
-            case .left: return "Sol"
-            case .center: return "Orta"
+            case .left: return "Left"
+            case .center: return "Center"
             }
         }
     }
@@ -89,8 +89,8 @@ class SettingsManager: ObservableObject {
         
         var displayName: String {
             switch self {
-            case .minimize: return "Pencereyi Küçült"
-            case .hide: return "Uygulamayı Gizle"
+            case .minimize: return "Minimize Window"
+            case .hide: return "Hide Application"
             }
         }
     }

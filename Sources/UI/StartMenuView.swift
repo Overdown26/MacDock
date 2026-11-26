@@ -415,18 +415,18 @@ struct AllAppRow: View {
         }
         .contextMenu {
             if pinnedAppsManager.isPinned(bundleId: bundleId) {
-                Button("Taskbar'dan Kaldır") {
+                Button("Remove from Taskbar") {
                     pinnedAppsManager.unpin(bundleId: bundleId)
                 }
             } else {
-                Button("Taskbar'a Sabitle") {
+                Button("Pin to Taskbar") {
                     pinnedAppsManager.pin(bundleId: bundleId, name: app.name, path: app.path)
                 }
             }
             
             Divider()
             
-            Button("Başlat") {
+            Button("Open") {
                 launchApp()
             }
         }

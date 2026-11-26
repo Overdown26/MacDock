@@ -115,7 +115,7 @@ struct TaskbarItemView: View {
     private var contextMenuContent: some View {
         // New Window
         if let nsApp = item.app.nsApp {
-            Button("Yeni Pencere") {
+            Button("New Window") {
                 openNewWindow(for: nsApp)
             }
             
@@ -125,7 +125,7 @@ struct TaskbarItemView: View {
         // Window-specific or app-wide actions
         if let window = item.window {
             // Separate mode - window actions
-            Button(window.isMinimized ? "Geri Yükle" : "Küçült") {
+            Button(window.isMinimized ? "Restore" : "Minimize") {
                 if window.isMinimized {
                     windowManager.restore(window: window.axElement, app: item.app.nsApp)
                 } else {
@@ -134,20 +134,20 @@ struct TaskbarItemView: View {
                 appMonitor.updateRunningApps()
             }
             
-            Button("Pencereyi Kapat") {
+            Button("Close Window") {
                 windowManager.close(window: window.axElement)
                 appMonitor.updateRunningApps()
             }
         } else {
             // Grouped mode - app actions
-            Button("Tümünü Küçült") {
+            Button("Minimize All") {
                 if let nsApp = item.app.nsApp {
                     windowManager.minimizeAll(for: nsApp)
                 }
                 appMonitor.updateRunningApps()
             }
             
-            Button("Uygulamayı Kapat") {
+            Button("Quit Application") {
                 item.app.nsApp?.terminate()
             }
         }

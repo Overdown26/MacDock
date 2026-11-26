@@ -251,12 +251,12 @@ struct AppearanceSettingsContent: View {
         VStack(alignment: .leading, spacing: 20) {
             // Simge Hizalama
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionHeader(title: "SİMGE HİZALAMA")
+                SettingsSectionHeader(title: "ICON ALIGNMENT")
                 
-                SettingRow(title: "Simge konumu") {
+                SettingRow(title: "Icon position") {
                     Picker("", selection: $settings.iconAlignment) {
-                        Text("Sol").tag(SettingsManager.IconAlignment.left)
-                        Text("Orta").tag(SettingsManager.IconAlignment.center)
+                        Text("Left").tag(SettingsManager.IconAlignment.left)
+                        Text("Center").tag(SettingsManager.IconAlignment.center)
                     }
                     .pickerStyle(.segmented)
                     .frame(width: 150)
@@ -267,9 +267,9 @@ struct AppearanceSettingsContent: View {
             
             // Öğe Genişliği
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionHeader(title: "TASKBAR ÖĞE GENİŞLİĞİ")
+                SettingsSectionHeader(title: "TASKBAR ITEM WIDTH")
                 
-                SettingRow(title: "Standart genişlik", subtitle: "Varsayılan öğe genişliği (px)") {
+                SettingRow(title: "Standard width", subtitle: "Default item width (px)") {
                     HStack(spacing: 12) {
                         Slider(value: $settings.taskbarItemWidth, in: 80...300, step: 10)
                             .frame(width: 120)
@@ -279,7 +279,7 @@ struct AppearanceSettingsContent: View {
                     }
                 }
                 
-                SettingRow(title: "Minimum genişlik", subtitle: "Sığmadığında daraltılır") {
+                SettingRow(title: "Minimum width", subtitle: "Items shrink to this when space runs out") {
                     HStack(spacing: 12) {
                         Slider(value: $settings.taskbarItemMinWidth, in: 32...100, step: 4)
                             .frame(width: 120)
@@ -294,14 +294,14 @@ struct AppearanceSettingsContent: View {
             
             // Arka Plan
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionHeader(title: "ARKA PLAN")
+                SettingsSectionHeader(title: "BACKGROUND")
                 
-                SettingRow(title: "Renk") {
+                SettingRow(title: "Color") {
                     ColorPicker("", selection: $settings.backgroundColor)
                         .labelsHidden()
                 }
                 
-                SettingRow(title: "Saydamlık") {
+                SettingRow(title: "Opacity") {
                     HStack(spacing: 12) {
                         Slider(value: $settings.backgroundOpacity, in: 0.1...1)
                             .frame(width: 120)
@@ -324,12 +324,12 @@ struct BehaviorSettingsContent: View {
         VStack(alignment: .leading, spacing: 20) {
             // Tıklama Davranışı
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionHeader(title: "TIKLAMA DAVRANIŞI")
+                SettingsSectionHeader(title: "CLICK BEHAVIOR")
                 
-                SettingRow(title: "Aktif uygulamaya tıklayınca") {
+                SettingRow(title: "When clicking the active app") {
                     Picker("", selection: $settings.clickBehavior) {
-                        Text("Küçült").tag(SettingsManager.ClickBehavior.minimize)
-                        Text("Gizle").tag(SettingsManager.ClickBehavior.hide)
+                        Text("Minimize").tag(SettingsManager.ClickBehavior.minimize)
+                        Text("Hide").tag(SettingsManager.ClickBehavior.hide)
                     }
                     .pickerStyle(.segmented)
                     .frame(width: 150)
@@ -340,9 +340,9 @@ struct BehaviorSettingsContent: View {
             
             // Pencere Gruplama
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionHeader(title: "PENCERE GRUPLAMA")
+                SettingsSectionHeader(title: "WINDOW GROUPING")
                 
-                SettingRow(title: "Pencereleri grupla", subtitle: "Bir uygulama = bir simge") {
+                SettingRow(title: "Group windows", subtitle: "One app = one icon") {
                     Toggle("", isOn: $settings.groupWindows)
                         .toggleStyle(.switch)
                 }
@@ -352,19 +352,19 @@ struct BehaviorSettingsContent: View {
             
             // Özellikler
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionHeader(title: "ÖZELLİKLER")
+                SettingsSectionHeader(title: "FEATURES")
                 
-                SettingRow(title: "Önizleme göster", subtitle: "Fare ile üzerine gelince pencere önizlemesi") {
+                SettingRow(title: "Show previews", subtitle: "Preview windows on mouse hover") {
                     Toggle("", isOn: $settings.showThumbnails)
                         .toggleStyle(.switch)
                 }
                 
-                SettingRow(title: "Orta tıklama ile kapat") {
+                SettingRow(title: "Close with middle click") {
                     Toggle("", isOn: $settings.middleClickCloses)
                         .toggleStyle(.switch)
                 }
                 
-                SettingRow(title: "Bildirim işaretleri") {
+                SettingRow(title: "Notification badges") {
                     Toggle("", isOn: $settings.showAppBadges)
                         .toggleStyle(.switch)
                 }
@@ -374,9 +374,9 @@ struct BehaviorSettingsContent: View {
             
             // Çoklu Monitör
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionHeader(title: "ÇOKLU MONİTÖR")
+                SettingsSectionHeader(title: "MULTIPLE MONITORS")
                 
-                SettingRow(title: "Sadece bu monitördeki pencereler", subtitle: "Her taskbar sadece kendi ekranındaki pencereleri gösterir") {
+                SettingRow(title: "Only windows on this monitor", subtitle: "Each taskbar shows only the windows on its own screen") {
                     Toggle("", isOn: $settings.showWindowsOnCurrentMonitorOnly)
                         .toggleStyle(.switch)
                 }
@@ -496,16 +496,16 @@ struct BlacklistSettingsContent: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text("Kara listeye eklenen uygulamalar görev çubuğunda görünmez.")
+            Text("Blacklisted apps do not appear in the taskbar.")
                 .font(.system(size: 12))
                 .foregroundColor(.secondary)
             
             // Kara Liste
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionHeader(title: "KARA LİSTE")
+                SettingsSectionHeader(title: "BLACKLIST")
                 
                 if blacklistManager.blacklistedApps.isEmpty {
-                    Text("Kara liste boş")
+                    Text("The blacklist is empty")
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
                         .padding(.vertical, 20)
@@ -520,7 +520,7 @@ struct BlacklistSettingsContent: View {
                             Text(getAppName(bundleId: bundleId))
                                 .font(.system(size: 13))
                             Spacer()
-                            Button("Kaldır") {
+                            Button("Remove") {
                                 blacklistManager.removeFromBlacklist(bundleId: bundleId)
                             }
                             .buttonStyle(.bordered)
@@ -535,7 +535,7 @@ struct BlacklistSettingsContent: View {
             
             // Uygulama Ekle
             VStack(alignment: .leading, spacing: 8) {
-                SettingsSectionHeader(title: "UYGULAMA EKLE")
+                SettingsSectionHeader(title: "ADD APPLICATION")
                 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
@@ -569,7 +569,7 @@ struct BlacklistSettingsContent: View {
             
             Spacer()
             
-            Button("Tüm Listeyi Temizle") {
+            Button("Clear Entire List") {
                 blacklistManager.clearBlacklist()
             }
             .disabled(blacklistManager.blacklistedApps.isEmpty)
@@ -626,13 +626,13 @@ struct AboutSettingsContent: View {
                 Text("MacDock")
                     .font(.system(size: 24, weight: .bold))
                 
-                Text("Sürüm 2.0")
+                Text("Version 2.0")
                     .font(.system(size: 13))
                     .foregroundColor(.secondary)
             }
             
             // Description
-            Text("Windows 11 tarzı görev çubuğu deneyimini\nmacOS'a getiren uygulama.")
+            Text("Brings a Windows 11 style taskbar\nexperience to macOS.")
                 .font(.system(size: 12))
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
@@ -642,13 +642,13 @@ struct AboutSettingsContent: View {
             // Actions
             VStack(spacing: 12) {
                 Button(action: { settings.resetToDefaults() }) {
-                    Label("Varsayılanlara Sıfırla", systemImage: "arrow.counterclockwise")
+                    Label("Reset to Defaults", systemImage: "arrow.counterclockwise")
                         .frame(width: 180)
                 }
                 .buttonStyle(.bordered)
                 
                 Button(role: .destructive, action: { NSApplication.shared.terminate(nil) }) {
-                    Label("MacDock'tan Çık", systemImage: "power")
+                    Label("Quit MacDock", systemImage: "power")
                         .frame(width: 180)
                 }
                 .buttonStyle(.bordered)
@@ -680,7 +680,7 @@ class SettingsWindowController {
             backing: .buffered,
             defer: false
         )
-        window.title = "MacDock Ayarları"
+        window.title = "MacDock Settings"
         window.contentView = NSHostingView(rootView: settingsView)
         window.center()
         window.isReleasedWhenClosed = false

@@ -23,11 +23,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             // Show alert to user
             DispatchQueue.main.async {
                 let alert = NSAlert()
-                alert.messageText = "Erişilebilirlik İzni Gerekli"
-                alert.informativeText = "MacDock'un pencereleri yönetebilmesi için Erişilebilirlik izni gerekli.\n\nSistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik bölümünden MacDock'u ekleyin ve etkinleştirin."
+                alert.messageText = "Accessibility Permission Required"
+                alert.informativeText = "MacDock needs Accessibility permission to manage windows.\n\nAdd MacDock and turn it on in System Settings → Privacy & Security → Accessibility."
                 alert.alertStyle = .warning
-                alert.addButton(withTitle: "Ayarları Aç")
-                alert.addButton(withTitle: "Daha Sonra")
+                alert.addButton(withTitle: "Open Settings")
+                alert.addButton(withTitle: "Later")
                 
                 if alert.runModal() == .alertFirstButtonReturn {
                     // Open accessibility settings
