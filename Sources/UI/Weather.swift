@@ -256,7 +256,10 @@ struct TemperatureButton: View {
     @ObservedObject private var weather = Weather.shared
 
     var body: some View {
-        Button { WeatherController.shared.toggle(on: screen) } label: {
+        Button {
+            Tooltip.shared.hide()
+            WeatherController.shared.toggle(on: screen)
+        } label: {
             Text(weather.temperature.map { "\(Int($0.current.rounded()))°C" } ?? "--°")
                 .font(Win11.font(13))
                 .foregroundColor(Win11.text)
@@ -264,7 +267,14 @@ struct TemperatureButton: View {
                 .modifier(Win11Button(width: 46))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Temperature")
-        .help("Temperature in \(weather.city.name)")
+        .accessibilityLabel("Temperature in \(weather.city.name)")
+        // Resting the pointer on it names the city
+        .onHover { hovering in
+            if hovering {
+                Tooltip.shared.show(weather.city.name)
+            } else {
+                Tooltip.shared.hide()
+            }
+        }
     }
 }
