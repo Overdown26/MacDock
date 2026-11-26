@@ -1,7 +1,11 @@
 import AppKit
+import os
 
 /// macOS' Command+Tab activates an app but leaves its windows minimized. When the chosen app
 /// has nothing else to show, MacDock brings a minimized window back.
+///
+/// A switch is recognised when Command is released and either Tab was pressed meanwhile or a
+/// different app ended up in front (the system switcher may keep Tab to itself).
 final class CommandTabRestorer {
     static let shared = CommandTabRestorer()
 
@@ -32,6 +36,10 @@ final class CommandTabRestorer {
 
     /// Only used on the tap thread
     private var sequence = Sequence()
+    private var commandHeld = false
+    /// Only used on the main thread
+    private var frontBefore: pid_t = 0
+    private let log = Logger(subsystem: "com.macdock.app", category: "cmdtab")
 
     private lazy var tap = EventTap(types: [.keyDown, .flagsChanged]) { [weak self] type, event in
         self?.observe(type, event)
@@ -45,17 +53,51 @@ final class CommandTabRestorer {
         let command = event.flags.contains(.maskCommand)
         if type == .keyDown {
             sequence.keyDown(event.getIntegerValueField(.keyboardEventKeycode), command: command)
-        } else if sequence.flagsChanged(command: command) {
-            // Give macOS a moment to activate the chosen app
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { self.restoreIfNothingShows() }
+            return
+        }
+        let tabbed = sequence.flagsChanged(command: command)
+        if command && !commandHeld {
+            commandHeld = true
+            DispatchQueue.main.async {
+                self.frontBefore = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0
+            }
+        } else if !command && commandHeld {
+            commandHeld = false
+            // Give macOS a moment to activate the chosen app, and look again if it is slow
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { self.check(tabbed: tabbed, retry: true) }
         }
     }
 
-    private func restoreIfNothingShows() {
+    private func check(tabbed: Bool, retry: Bool) {
         guard let app = NSWorkspace.shared.frontmostApplication,
               app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
-        let windows = WindowManager.shared.getWindows(for: app)
-        guard !windows.isEmpty, windows.allSatisfy({ $0.isMinimized }), let window = windows.first else { return }
-        WindowManager.shared.restore(window: window.axElement, app: app)
+        let changed = app.processIdentifier != frontBefore
+        if tabbed || changed {
+            let minimized = WindowManager.shared.getWindows(for: app).filter { $0.isMinimized }
+            let showing = Self.hasWindowOnScreen(app.processIdentifier)
+            // Read with: /usr/bin/log show --last 10m --predicate 'subsystem == "com.macdock.app"'
+            log.notice("switch to \(app.bundleIdentifier ?? "?", privacy: .public): tab \(tabbed), changed \(changed), on screen \(showing), minimized \(minimized.count)")
+            if !showing, let window = minimized.first {
+                WindowManager.shared.restore(window: window.axElement, app: app)
+                return
+            }
+        }
+        if retry {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { self.check(tabbed: tabbed, retry: false) }
+        }
+    }
+
+    /// Asked of the window server: some apps keep invisible windows in their Accessibility list
+    private static func hasWindowOnScreen(_ pid: pid_t) -> Bool {
+        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+        let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] ?? []
+        return list.contains { info in
+            guard (info[kCGWindowOwnerPID as String] as? pid_t) == pid,
+                  (info[kCGWindowLayer as String] as? Int) == 0,
+                  (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let dictionary = info[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: dictionary) else { return false }
+            return bounds.width >= 200 && bounds.height >= 150
+        }
     }
 }
