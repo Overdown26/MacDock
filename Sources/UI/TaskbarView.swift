@@ -104,7 +104,7 @@ struct TaskbarView: View {
     private func centerGroup(width: CGFloat) -> some View {
         let list = entries
         let slot = Win11.buttonSize + Win11.spacing
-        let rightSide: CGFloat = 200
+        let rightSide: CGFloat = 230
         let fixed = 2 * slot // Task View and the Command button
         let available = width - fixed - rightSide - 16
         let itemWidth = min(Win11.buttonSize, max(28, available / CGFloat(max(list.count, 1)) - Win11.spacing))
@@ -157,6 +157,8 @@ struct TaskbarView: View {
                     SystemTraySection(appMonitor: appMonitor)
                 }
             }
+            
+            EjectButton(screen: screen)
             
             SystemStatusSection()
             

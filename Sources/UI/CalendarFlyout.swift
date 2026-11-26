@@ -149,65 +149,30 @@ struct CalendarView: View {
 final class CalendarController {
     static let shared = CalendarController()
 
-    private var panel: NSPanel?
-    private var monitors: [Any] = []
-    private var closedAt = Date.distantPast
+    private let flyout = Flyout()
     private var scroller = MonthScroller()
 
     private init() {}
 
     func toggle(on screen: NSScreen) {
-        if panel != nil {
-            close()
-        } else if Date().timeIntervalSince(closedAt) > 0.4 {
-            // The click that just closed it must not open it again
-            open(on: screen)
-        }
-    }
-
-    private func open(on screen: NSScreen) {
+        guard flyout.shouldOpen() else { return }
+        EjectController.shared.close()
         let model = CalendarModel()
-        let view = NSHostingView(rootView: CalendarView(model: model))
-        let size = view.fittingSize
-        let panel = StartMenuPanel(contentRect: NSRect(origin: .zero, size: size),
-                                   styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.contentView = view
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
-        panel.level = .floating
-        panel.setFrameOrigin(NSPoint(x: screen.frame.maxX - size.width + MacStyle.panelMargin - 12,
-                                     y: screen.frame.minY + Win11.barHeight + 12 - MacStyle.panelMargin))
-        panel.makeKeyAndOrderFront(nil)
-        self.panel = panel
+        flyout.open(CalendarView(model: model), on: screen)
 
         // Two-finger swipe (or mouse wheel) over the calendar moves between months
         scroller.reset()
         if let scroll = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel, handler: { [weak self] event in
-            guard let self = self, event.window === self.panel else { return event }
+            guard let self = self, event.window === self.flyout.panel else { return event }
             guard event.momentumPhase.isEmpty else { return nil } // no coasting past the month
             if event.phase.contains(.began) { self.scroller.reset() }
             let months = self.scroller.months(for: event.scrollingDeltaY, precise: event.hasPreciseScrollingDeltas)
             if months != 0 { model.move(months: months) }
             return nil
-        }) { monitors.append(scroll) }
-
-        let events: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown]
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] _ in
-            self?.close()
-        }) { monitors.append(global) }
-        if let local = NSEvent.addLocalMonitorForEvents(matching: events, handler: { [weak self] event in
-            if let self = self, let panel = self.panel, !panel.frame.contains(NSEvent.mouseLocation) { self.close() }
-            return event
-        }) { monitors.append(local) }
+        }) { flyout.addMonitor(scroll) }
     }
 
     func close() {
-        guard let panel = panel else { return }
-        closedAt = Date()
-        monitors.forEach { NSEvent.removeMonitor($0) }
-        monitors.removeAll()
-        panel.orderOut(nil)
-        self.panel = nil
+        flyout.close()
     }
 }
