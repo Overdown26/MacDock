@@ -186,6 +186,10 @@ struct StartMenuView: View {
             }
         }
         
+        // Finder lives outside the application folders
+        let finder = "/System/Library/CoreServices/Finder.app"
+        apps.append(AppInfo(id: finder, name: "Finder", path: finder, icon: NSWorkspace.shared.icon(forFile: finder)))
+        
         return apps.sorted { $0.name.lowercased() < $1.name.lowercased() }
     }
     

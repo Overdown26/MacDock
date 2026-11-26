@@ -111,16 +111,12 @@ struct TaskbarView: View {
         let available = width - fixed - rightSide - 16
         let itemWidth = min(Win11.buttonSize, max(28, available / CGFloat(max(list.count, 1)) - Win11.spacing))
         
-        let movable = TaskbarOrder.arrange(list.filter { !isFinder($0) }, order: order.apps, app: appId)
+        let movable = TaskbarOrder.arrange(list, order: order.apps, app: appId)
         // One id per app, even when each of its windows has an icon
         let movableApps = movable.map(appId).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         
         return HStack(spacing: Win11.spacing) {
-            // Task View and Finder go to the left of the Command button
             TaskViewButton()
-            ForEach(list.filter(isFinder)) { entry in
-                entryView(entry, width: itemWidth)
-            }
             StartButton(onTap: toggleStartMenu)
             ForEach(movable) { entry in
                 entryView(entry, width: itemWidth)
@@ -134,14 +130,6 @@ struct TaskbarView: View {
         switch entry {
         case .running(let item): return item.app.id
         case .launcher(let app): return app.id
-        }
-    }
-    
-    private func isFinder(_ entry: Entry) -> Bool {
-        let finder = "com.apple.finder"
-        switch entry {
-        case .running(let item): return item.app.id == finder
-        case .launcher(let app): return app.id == finder
         }
     }
     
@@ -182,9 +170,8 @@ struct TaskbarView: View {
                     CalendarController.shared.toggle(on: screen)
                 }
             }
-            
-            ShowDesktopButton()
         }
+        .padding(.trailing, 10)
     }
     
     // Check if a pinned app is running
@@ -422,40 +409,6 @@ struct ClockSection: View {
         }
         .buttonStyle(.plain)
         .help("Date and time")
-    }
-}
-
-// MARK: - Show Desktop Button
-
-struct ShowDesktopButton: View {
-    @State private var isHovered = false
-    
-    var body: some View {
-        Button(action: showDesktop) {
-            Rectangle()
-                .fill(isHovered ? Win11.idleIndicator : Color.clear)
-                .frame(width: 1, height: 16)
-                .frame(width: 10, height: Win11.barHeight)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { isHovered = $0 }
-        .help("Show Desktop")
-    }
-    
-    private func showDesktop() {
-        // Hide all applications at once using AppleScript (fastest method)
-        let script = NSAppleScript(source: """
-            tell application "System Events"
-                set visible of every process whose visible is true to false
-            end tell
-        """)
-        script?.executeAndReturnError(nil)
-        
-        // Activate Finder to show desktop
-        if let finder = NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == "com.apple.finder" }) {
-            finder.activate(options: [])
-        }
     }
 }
 

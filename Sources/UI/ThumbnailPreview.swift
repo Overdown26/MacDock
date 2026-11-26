@@ -1,144 +1,62 @@
 import SwiftUI
 import AppKit
 
-/// Window thumbnail preview on hover
-struct ThumbnailPreview: View {
+/// The windows of an app that has several, listed by title
+struct WindowListView: View {
+    static let width: CGFloat = 320
+
     let windows: [AppWindow]
     let appName: String
-    let app: NSRunningApplication?
-    let onWindowSelect: (AppWindow) -> Void
-    let onWindowClose: (AppWindow) -> Void
-    
-    @State private var hoveredWindow: AppWindow?
-    
+    let onSelect: (AppWindow) -> Void
+    let onClose: (AppWindow) -> Void
+
     var body: some View {
-        VStack(spacing: 4) {
-            // App name header
-            Text(appName)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(.primary)
-                .padding(.horizontal, 8)
-                .padding(.top, 4)
-            
-            // Window thumbnails
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(windows) { window in
-                        WindowThumbnail(
-                            window: window,
-                            appIcon: app?.icon,
-                            isHovered: hoveredWindow?.id == window.id,
-                            onSelect: { onWindowSelect(window) },
-                            onClose: { onWindowClose(window) }
-                        )
-                        .onHover { hovering in
-                            hoveredWindow = hovering ? window : nil
-                        }
-                    }
-                }
-                .padding(.horizontal, 8)
-                .padding(.bottom, 6)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(appName).font(Win11.font(12)).fontWeight(.semibold)
+                .padding(.horizontal, 10).padding(.vertical, 4)
+            ForEach(windows) { window in
+                WindowRow(window: window, onSelect: { onSelect(window) }, onClose: { onClose(window) })
             }
         }
-        .frame(width: calculateWidth(), height: 180)
-        .macGlass(cornerRadius: MacStyle.panelCorner - 6)
-    }
-    
-    private func calculateWidth() -> CGFloat {
-        let thumbnailWidth: CGFloat = 180
-        let spacing: CGFloat = 8
-        let padding: CGFloat = 16
-        
-        let count = CGFloat(max(windows.count, 1))
-        let width = (thumbnailWidth * count) + (spacing * (count - 1)) + padding
-        
-        return min(width, 600)
+        .padding(8)
+        .win11Card(width: Self.width)
     }
 }
 
-// MARK: - Window Thumbnail
-
-struct WindowThumbnail: View {
+private struct WindowRow: View {
     let window: AppWindow
-    let appIcon: NSImage?
-    let isHovered: Bool
     let onSelect: () -> Void
     let onClose: () -> Void
-    
-    @State private var isMinimized: Bool = false
-    
+    @State private var isHovered = false
+
     var body: some View {
-        Button(action: onSelect) {
-            VStack(spacing: 4) {
-                // Thumbnail image
-                ZStack(alignment: .topTrailing) {
-                    if isMinimized {
-                        // Minimized window - show app icon with overlay
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(MacStyle.hover)
-                            .frame(width: 180, height: 120)
-                            .overlay(
-                                VStack(spacing: 8) {
-                                    if let icon = appIcon {
-                                        Image(nsImage: icon)
-                                            .resizable()
-                                            .frame(width: 48, height: 48)
-                                            .opacity(0.7)
-                                    }
-                                    HStack(spacing: 4) {
-                                        Image(systemName: "minus.square.fill")
-                                            .font(.caption)
-                                        Text(L("preview.minimized"))
-                                            .font(.caption)
-                                    }
-                                    .foregroundColor(.secondary)
-                                }
-                            )
-                    } else {
-                        // MacDock never captures the screen: the app's icon stands for the window
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(MacStyle.hover)
-                            .frame(width: 180, height: 120)
-                            .overlay {
-                                if let icon = appIcon {
-                                    Image(nsImage: icon)
-                                        .resizable()
-                                        .frame(width: 48, height: 48)
-                                }
-                            }
-                    }
-                    
-                    // Close button (visible on hover)
-                    if isHovered {
-                        Button(action: onClose) {
-                            Image(systemName: "xmark.circle.fill")
-                                .font(.system(size: 18))
-                                .foregroundColor(.white.opacity(0.8))
-                                .background(Circle().fill(Color.black.opacity(0.5)))
-                        }
-                        .buttonStyle(.plain)
-                        .padding(4)
+        HStack(spacing: 6) {
+            Button(action: onSelect) {
+                HStack {
+                    Text(window.title).font(Win11.font(13)).lineLimit(1).truncationMode(.middle)
+                        .foregroundColor(window.isMinimized ? Win11.secondaryText : Win11.text)
+                    Spacer(minLength: 4)
+                    if window.isMinimized {
+                        Image(systemName: "minus").font(.system(size: 10)).foregroundColor(Win11.secondaryText)
                     }
                 }
-                
-                // Window title
-                Text(window.title)
-                    .font(.system(size: 11))
-                    .foregroundColor(.primary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(width: 180)
+                .frame(height: 30)
+                .contentShape(Rectangle())
             }
-            .padding(6)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(isHovered ? MacStyle.selected : Color.clear)
-            )
+            .buttonStyle(.plain)
+            .help(window.title)
+
+            Button(action: onClose) {
+                Image(systemName: "xmark").font(.system(size: 10, weight: .semibold))
+                    .frame(width: 24, height: 24).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .opacity(isHovered ? 1 : 0)
+            .help("Close window")
         }
-        .buttonStyle(.plain)
-        .onAppear {
-            isMinimized = WindowManager.shared.isMinimized(window: window.axElement)
-        }
+        .padding(.horizontal, 10)
+        .background(RoundedRectangle(cornerRadius: Win11.corner).fill(isHovered ? Color.white : Color.clear))
+        .onHover { isHovered = $0 }
     }
 }
 
@@ -154,55 +72,32 @@ class ThumbnailPreviewController {
     private init() {}
     
     
-    /// Show preview for an app's windows
+    /// Lists the app's windows above its icon, only when it has more than one
     func showPreview(for app: RunningApp, near anchor: CGRect, screen: NSScreen, specificWindow: AppWindow? = nil) {
-        
-        guard SettingsManager.shared.showThumbnails else {
-            return
-        }
         // Not while an icon is being dragged
-        guard NSEvent.pressedMouseButtons == 0 else { return }
-        
-        // Fetch FRESH window list from the system
-        guard let nsApp = app.nsApp else {
-            return
-        }
-        
-        var freshWindows = WindowManager.shared.getWindows(for: nsApp)
-        
-        // If specificWindow is provided, only show that window
-        if let specific = specificWindow {
-            freshWindows = freshWindows.filter { $0.id == specific.id }
-            if freshWindows.isEmpty {
-                // Window might have closed, try to find by title
-                freshWindows = WindowManager.shared.getWindows(for: nsApp).filter { $0.title == specific.title }
-            }
-        }
-        
-        guard !freshWindows.isEmpty else {
-            return
-        }
-        
+        guard specificWindow == nil, NSEvent.pressedMouseButtons == 0, let nsApp = app.nsApp else { return }
+
+        // Read again: the list shown may be a second old
+        let windows = WindowManager.shared.getWindows(for: nsApp)
+        guard windows.count > 1 else { return }
+
         // Cancel any pending hide
         hideTimer?.invalidate()
-        
-        // Create preview content with fresh window data
-        let contentView = ThumbnailPreview(
-            windows: freshWindows,
+
+        let contentView = WindowListView(
+            windows: windows,
             appName: app.name,
-            app: nsApp,
-            onWindowSelect: { [weak self] window in
+            onSelect: { [weak self] window in
                 self?.selectWindow(window, app: nsApp)
             },
-            onWindowClose: { [weak self] window in
+            onClose: { [weak self] window in
                 self?.closeWindow(window)
             }
         )
-        
-        // Create or reuse window
+
         if previewWindow == nil {
             let panel = ThumbnailPanel(
-                contentRect: NSRect(x: 0, y: 0, width: 400, height: 180),
+                contentRect: .zero,
                 styleMask: [.borderless, .nonactivatingPanel],
                 backing: .buffered,
                 defer: false
@@ -223,30 +118,20 @@ class ThumbnailPreviewController {
             }
             previewWindow = panel
         }
-        
-        previewWindow?.contentView = NSHostingView(rootView: contentView)
-        
-        // Calculate preview size based on window count
-        let windowCount = CGFloat(min(app.windows.count, 3))
-        let previewWidth = min(200 * windowCount + 24, 650)
-        let previewHeight: CGFloat = 180
-        
-        // Position above the taskbar (taskbar is at bottom of screen)
-        // anchor is in screen coordinates where y=0 is bottom
-        let taskbarHeight: CGFloat = Win11.barHeight
-        let x = anchor.midX - (previewWidth / 2)
-        let y = screen.frame.minY + taskbarHeight + 8 // 8px above taskbar
-        
-        // Ensure it stays on screen horizontally
-        let screenFrame = screen.frame
-        let finalX = max(screenFrame.minX + 8, min(x, screenFrame.maxX - previewWidth - 8))
-        
-        
-        previewWindow?.setFrame(NSRect(x: finalX, y: y, width: previewWidth, height: previewHeight), display: true)
+
+        let host = NSHostingView(rootView: contentView)
+        previewWindow?.contentView = host
+        let size = host.fittingSize
+
+        // Centred over the icon (its position is relative to this screen's taskbar), kept on screen
+        let x = screen.frame.minX + anchor.midX - size.width / 2
+        let finalX = max(screen.frame.minX, min(x, screen.frame.maxX - size.width))
+        let y = screen.frame.minY + Win11.barHeight + 8 - MacStyle.panelMargin
+
+        previewWindow?.setFrame(NSRect(x: finalX, y: y, width: size.width, height: size.height), display: true)
         previewWindow?.orderFront(nil)
-        
     }
-    
+
     /// Hide the preview
     func hidePreview(delay: TimeInterval = 0.3) {
         hideTimer?.invalidate()

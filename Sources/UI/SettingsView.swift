@@ -354,7 +354,7 @@ struct BehaviorSettingsContent: View {
             VStack(alignment: .leading, spacing: 8) {
                 SettingsSectionHeader(title: "FEATURES")
                 
-                SettingRow(title: "Show previews", subtitle: "Preview windows on mouse hover") {
+                SettingRow(title: "Window list on hover", subtitle: "For apps with several windows") {
                     Toggle("", isOn: $settings.showThumbnails)
                         .toggleStyle(.switch)
                 }

@@ -199,7 +199,7 @@ struct TaskbarItemView: View {
     }
     
     private func showPreviewImmediately() {
-        let anchorX = currentFrame.midX != 0 ? currentFrame.midX : screen.frame.midX
+        let anchorX = currentFrame.midX
         let anchorRect = CGRect(x: anchorX, y: 0, width: 1, height: 1)
         ThumbnailPreviewController.shared.showPreview(for: item.app, near: anchorRect, screen: screen)
     }
@@ -359,7 +359,7 @@ struct TaskbarItemView: View {
             if shouldShowPreview {
                 let app = item.app
                 let targetScreen = screen
-                let anchorX = currentFrame.midX != 0 ? currentFrame.midX : screen.frame.midX
+                let anchorX = currentFrame.midX
                 let specificWindow = item.window // For non-grouped mode, this is the specific window
                 
                 

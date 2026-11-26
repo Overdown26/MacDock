@@ -67,6 +67,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if UserDefaults.standard.object(forKey: "windowGestures") as? Bool ?? true {
             startWhenPermitted { MouseController.shared.start() }
             startWhenPermitted { SwitcherController.shared.start() }
+            startWhenPermitted { CommandTabRestorer.shared.start() }
         }
         
         // Command on its own opens Start (disable with: defaults write com.macdock.app commandOpensStart -bool NO)

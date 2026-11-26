@@ -26,30 +26,18 @@ class PinnedAppsManager: ObservableObject {
     
     private init() {
         loadPinnedApps()
-        ensureFinderPinned()
+        removeFinderPinOnce()
     }
     
-    /// Ensure Finder is always pinned at the first position
-    private func ensureFinderPinned() {
-        let finderBundleId = "com.apple.finder"
-        
-        // If Finder is not pinned, add it
-        if !isPinned(bundleId: finderBundleId) {
-            let finderApp = PinnedApp(
-                id: finderBundleId,
-                name: "Finder",
-                path: "/System/Library/CoreServices/Finder.app"
-            )
-            pinnedApps.insert(finderApp, at: 0)
-            savePinnedApps()
-        } else {
-            // Move Finder to first position if it exists but isn't first
-            if let index = pinnedApps.firstIndex(where: { $0.id == finderBundleId }), index != 0 {
-                let finder = pinnedApps.remove(at: index)
-                pinnedApps.insert(finder, at: 0)
-                savePinnedApps()
-            }
-        }
+    /// Finder used to be pinned by force. It now appears only while it has windows; it can be
+    /// pinned again from its menu.
+    private func removeFinderPinOnce() {
+        let done = "finderPinRemoved"
+        guard !UserDefaults.standard.bool(forKey: done) else { return }
+        UserDefaults.standard.set(true, forKey: done)
+        guard isPinned(bundleId: "com.apple.finder") else { return }
+        pinnedApps.removeAll { $0.id == "com.apple.finder" }
+        savePinnedApps()
     }
     
     // MARK: - Persistence
