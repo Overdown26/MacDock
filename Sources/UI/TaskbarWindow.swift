@@ -30,7 +30,7 @@ class TaskbarWindow: ActiveAppearancePanel {
         // Window configuration
         self.isOpaque = false
         self.backgroundColor = .clear
-        self.hasShadow = true
+        self.hasShadow = false // a shadow would draw a dark line where the windows meet the bar
         // Use very high window level to appear over fullscreen apps
         self.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.screenSaverWindow)) - 1)
         self.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]

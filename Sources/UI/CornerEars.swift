@@ -10,7 +10,7 @@ struct CornerEar: View {
     let radius: CGFloat
 
     /// A continuous corner starts curving about one and a half radii before the edge
-    static func size(for radius: CGFloat) -> CGFloat { (radius * 1.55).rounded(.up) }
+    static func size(for radius: CGFloat) -> CGFloat { ((radius + 1) * 1.65).rounded(.up) }
 
     /// macOS uses different radii per window style; adjustable with
     /// defaults write com.macdock.app cornerRadius -float 16
@@ -25,10 +25,12 @@ struct CornerEar: View {
         let big = ear * 4
         let x = side == .left ? 0.0 : ear - big
         let rect = CGRect(x: x, y: ear - big, width: big, height: big).insetBy(dx: Self.cover, dy: 0)
-        return Path(roundedRect: rect, cornerSize: CGSize(width: radius, height: radius), style: .continuous).cgPath
+        return Path(roundedRect: rect, cornerSize: CGSize(width: radius + Self.cover, height: radius + Self.cover),
+                    style: .continuous).cgPath
     }
 
-    private static let cover: CGFloat = 0
+    /// How far the curve reaches over the window, in points
+    private static let cover: CGFloat = 1
 
     var body: some View {
         let ear = Self.size(for: radius)

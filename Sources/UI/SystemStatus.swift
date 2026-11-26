@@ -63,8 +63,8 @@ struct BatteryIcon: View {
     let level: Int
     let charging: Bool
 
-    static let size = CGSize(width: 26, height: 14)
-    private let inset: CGFloat = 2.4
+    static let size = CGSize(width: 23.4, height: 12.6)
+    private let inset: CGFloat = 2.2
 
     private var fill: Color {
         if charging { return Color(hex: 0x107C10) }
@@ -75,9 +75,9 @@ struct BatteryIcon: View {
         HStack(spacing: 5) {
             HStack(spacing: 0.8) {
                 glyph
-                UnevenRoundedRectangle(bottomTrailingRadius: 1.4, topTrailingRadius: 1.4)
+                UnevenRoundedRectangle(bottomTrailingRadius: 1.3, topTrailingRadius: 1.3)
                     .fill(Win11.text)
-                    .frame(width: 1.7, height: 5.5)
+                    .frame(width: 1.5, height: 5)
             }
             Text("\(level)%").font(Win11.font(12)).foregroundColor(Win11.text)
         }
@@ -91,15 +91,15 @@ struct BatteryIcon: View {
 
         return ZStack {
             ZStack {
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .strokeBorder(Win11.text, lineWidth: 1.2)
-                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                RoundedRectangle(cornerRadius: 3.6, style: .continuous)
+                    .strokeBorder(Win11.text, lineWidth: 1.1)
+                RoundedRectangle(cornerRadius: 1.8, style: .continuous)
                     .fill(fill)
                     .frame(width: inner.width, height: inner.height)
                     .mask(alignment: .leading) { Rectangle().frame(width: filled) }
                 if charging {
                     // Clears the outline and the level around the bolt
-                    Bolt().stroke(Color.black, style: StrokeStyle(lineWidth: 3.2, lineJoin: .round))
+                    Bolt().stroke(Color.black, style: StrokeStyle(lineWidth: 2.9, lineJoin: .round))
                         .frame(width: Bolt.size.width, height: Bolt.size.height)
                         .offset(y: Bolt.lift)
                         .blendMode(.destinationOut)
@@ -118,8 +118,8 @@ struct BatteryIcon: View {
 
 /// Lightning bolt that sits in the middle, rising above the top edge of the battery
 private struct Bolt: Shape {
-    static let size = CGSize(width: 7.5, height: 13)
-    static let lift: CGFloat = -3.2
+    static let size = CGSize(width: 6.8, height: 11.7)
+    static let lift: CGFloat = -2.9
 
     func path(in r: CGRect) -> Path {
         let points: [(CGFloat, CGFloat)] = [(0.62, 0), (0.04, 0.58), (0.44, 0.58), (0.32, 1), (0.96, 0.40), (0.55, 0.40)]
