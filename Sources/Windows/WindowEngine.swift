@@ -47,7 +47,7 @@ final class WindowEngine {
     }
 
     /// Call on the main thread at start and when displays change
-    func updateScreens(taskbarHeight: CGFloat = 44) {
+    func updateScreens(taskbarHeight: CGFloat = 48) {
         guard let primary = NSScreen.screens.first else { return }
         let height = primary.frame.height
         let areas = NSScreen.screens.map {

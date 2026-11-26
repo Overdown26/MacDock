@@ -280,7 +280,7 @@ class ThumbnailPreviewController {
         
         // Position above the taskbar (taskbar is at bottom of screen)
         // anchor is in screen coordinates where y=0 is bottom
-        let taskbarHeight: CGFloat = 44
+        let taskbarHeight: CGFloat = Win11.barHeight
         let x = anchor.midX - (previewWidth / 2)
         let y = screen.frame.minY + taskbarHeight + 8 // 8px above taskbar
         

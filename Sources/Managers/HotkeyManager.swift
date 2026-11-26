@@ -335,7 +335,7 @@ class HotkeyManager: ObservableObject {
     }
     
     private func toggleStartMenu() {
-        StartMenuController.shared.toggle(near: NSScreen.main ?? NSScreen.screens[0], taskbarHeight: 44)
+        StartMenuController.shared.toggle(near: NSScreen.main ?? NSScreen.screens[0], taskbarHeight: Win11.barHeight)
     }
     
     private func sleepDisplay() {

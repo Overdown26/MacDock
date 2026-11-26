@@ -22,6 +22,14 @@ class StartMenuController {
     
     private init() {}
     
+    /// Used by the Command key: opens on the screen with the pointer
+    func toggleAtPointer() {
+        let pointer = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(pointer) }) ?? NSScreen.screens.first
+        else { return }
+        toggle(near: screen, taskbarHeight: Win11.barHeight)
+    }
+    
     func toggle(near screen: NSScreen, taskbarHeight: CGFloat) {
         if isOpen {
             close()
@@ -56,10 +64,12 @@ class StartMenuController {
         panel.isFloatingPanel = true
         panel.becomesKeyOnlyIfNeeded = false
         
-        // Position at bottom left of screen, above taskbar
+        // Above the taskbar, centred or at the left like the icons
         let screenFrame = screen.frame
+        let centred = SettingsManager.shared.iconAlignment == .center
         panel.setFrameOrigin(NSPoint(
-            x: screenFrame.minX + 8 - MacStyle.panelMargin,
+            x: centred ? screenFrame.midX - panel.frame.width / 2
+                       : screenFrame.minX + 8 - MacStyle.panelMargin,
             y: screenFrame.minY + taskbarHeight + 8 - MacStyle.panelMargin
         ))
         

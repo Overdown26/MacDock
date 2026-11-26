@@ -16,7 +16,6 @@ struct TaskbarItemView: View {
     @ObservedObject var badgeManager = BadgeManager.shared
     @ObservedObject var pinnedAppsManager = PinnedAppsManager.shared
     
-    @State private var isHovered = false
     @State private var hoverTimer: Timer?
     @State private var currentFrame: CGRect = .zero
     
@@ -27,36 +26,30 @@ struct TaskbarItemView: View {
         Button(action: {
             handleClick()
         }) {
-            HStack(spacing: 4) {
-                // Icon with badge
-                ZStack(alignment: .topTrailing) {
-                    if let icon = item.icon {
-                        Image(nsImage: icon)
-                            .resizable()
-                            .interpolation(.high)
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: 22, height: 22)
-                            .scaleEffect(isHovered ? 1.08 : 1.0)
-                    }
-                    
-                    // Badge
-                    if settings.showAppBadges {
-                        BadgeView(count: badgeManager.getBadge(for: item.app.id))
-                            .offset(x: 6, y: -3)
-                    }
+            ZStack(alignment: .topTrailing) {
+                if let icon = item.icon {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fit)
+                        .frame(width: Win11.iconSize, height: Win11.iconSize)
                 }
                 
-                // Title (only if enough space)
-                if itemWidth > 70 {
-                    Text(item.displayName)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(.primary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                // Badge
+                if settings.showAppBadges {
+                    BadgeView(count: badgeManager.getBadge(for: item.app.id))
+                        .offset(x: 8, y: -5)
                 }
             }
-            .frame(width: itemWidth, height: 44)
-            .contentShape(Rectangle())
+            .win11Button(width: itemWidth, isActive: isItemActive)
+            // Running indicator: a short grey line, longer and blue on the active app
+            .overlay(alignment: .bottom) {
+                Capsule()
+                    .fill(isItemActive ? Win11.accent : Win11.idleIndicator)
+                    .frame(width: isItemActive ? 16 : 6, height: 3)
+                    .padding(.bottom, 4)
+                    .allowsHitTesting(false)
+            }
             .background(
                 GeometryReader { geo in
                     Color.clear.onAppear {
@@ -66,17 +59,9 @@ struct TaskbarItemView: View {
                     }
                 }
             )
-            .background(
-                RoundedRectangle(cornerRadius: MacStyle.itemCorner, style: .continuous)
-                    .fill(backgroundColor)
-                    .padding(.vertical, 6)
-            )
         }
         .buttonStyle(.plain)
         .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.15)) {
-                isHovered = hovering
-            }
             handleHover(hovering: hovering)
         }
         .onMiddleClick(window: item.window) {
@@ -99,16 +84,6 @@ struct TaskbarItemView: View {
         
         // In non-grouped mode, only highlight the window receiving input
         return windowManager.windowID(of: window.axElement) == item.app.focusedWindow
-    }
-    
-    private var backgroundColor: Color {
-        if isHovered {
-            return MacStyle.hover
-        }
-        if isItemActive {
-            return MacStyle.selected
-        }
-        return Color.clear
     }
     
     // MARK: - Context Menu

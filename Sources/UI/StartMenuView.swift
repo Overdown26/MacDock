@@ -8,9 +8,9 @@ struct StartMenuView: View {
     
     @ObservedObject var settings = SettingsManager.shared
     @State private var searchText = ""
-    @State private var showAllApps = false
     @State private var allApps: [AppInfo] = []
     @State private var showPowerMenu = false
+    @FocusState private var searchFocused: Bool
     
     struct AppInfo: Identifiable {
         let id: String
@@ -20,21 +20,15 @@ struct StartMenuView: View {
     }
     
     var body: some View {
-        ZStack {
-            // Main start menu
-            if !showAllApps {
-                mainMenuView
-            } else {
-                // All apps view (replaces main menu)
-                allAppsView
-            }
-        }
+        mainMenuView
         .frame(width: 580, height: 520)
         .clipShape(RoundedRectangle(cornerRadius: MacStyle.panelCorner, style: .continuous))
         .macGlass(cornerRadius: MacStyle.panelCorner)
         .padding(MacStyle.panelMargin)
+        .onExitCommand(perform: onClose)
         .onAppear {
             loadAllApps() // Load apps on appear
+            DispatchQueue.main.async { searchFocused = true }
         }
     }
     
@@ -65,6 +59,8 @@ struct StartMenuView: View {
                             .foregroundColor(.secondary)
                     }
                     TextField("", text: $searchText)
+                        .focused($searchFocused)
+                        .onSubmit(openFirstMatch)
                         .textFieldStyle(.plain)
                         .foregroundColor(.primary)
                 }
@@ -73,42 +69,26 @@ struct StartMenuView: View {
             .background(MacStyle.hover, in: Capsule())
             .padding(.horizontal)
             
-            // All apps button
-            Button(action: { showAllApps = true }) {
-                HStack {
-                    Image(systemName: "square.grid.3x3")
-                    Text(L("startMenu.allApps"))
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                }
-                .foregroundColor(.primary)
-                .padding()
-                .background(MacStyle.hover, in: RoundedRectangle(cornerRadius: MacStyle.itemCorner, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .padding()
-            
-            Divider()
-                
-            
-            // Pinned apps
+            // Always a list: pinned apps first, then everything; typing filters it
             ScrollView {
-                LazyVGrid(columns: [
-                    GridItem(.flexible()),
-                    GridItem(.flexible()),
-                    GridItem(.flexible()),
-                    GridItem(.flexible()),
-                    GridItem(.flexible()),
-                    GridItem(.flexible())
-                ], spacing: 12) {
-                    ForEach(filteredDockApps) { app in
-                        AppGridItem(app: app, onClose: onClose)
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    if searchText.isEmpty {
+                        if !dockApps.isEmpty {
+                            listHeader("Pinned")
+                            ForEach(dockApps) { app in
+                                AllAppRow(app: AppInfo(id: app.path, name: app.name, path: app.path, icon: app.icon),
+                                          onClose: onClose)
+                            }
+                        }
+                        listHeader(L("startMenu.allApps"))
+                    }
+                    ForEach(filteredAllApps) { app in
+                        AllAppRow(app: app, onClose: onClose)
                     }
                 }
-                .padding()
+                .padding(.horizontal)
+                .padding(.vertical, 8)
             }
-            
-            Spacer()
             
             // Footer
             HStack {
@@ -151,71 +131,20 @@ struct StartMenuView: View {
         }
     }
     
-    private var allAppsView: some View {
-        VStack(spacing: 0) {
-            // Header with back button
-            HStack {
-                Button(action: { showAllApps = false }) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "chevron.left")
-                        Text(L("startMenu.back"))
-                    }
-                }
-                .buttonStyle(.plain)
-                .foregroundColor(.secondary)
-                
-                Spacer()
-                
-                Text(L("startMenu.allApps"))
-                    .font(.headline)
-                    .foregroundColor(.primary)
-                
-                Spacer()
-                
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .foregroundColor(.secondary)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding()
-            
-            // Search
-            HStack {
-                Image(systemName: "magnifyingglass")
-                    .foregroundColor(.secondary)
-                ZStack(alignment: .leading) {
-                    if searchText.isEmpty {
-                        Text(L("startMenu.search"))
-                            .foregroundColor(.secondary)
-                    }
-                    TextField("", text: $searchText)
-                        .textFieldStyle(.plain)
-                        .foregroundColor(.primary)
-                }
-            }
-            .padding(10)
-            .background(MacStyle.hover, in: Capsule())
-            .padding(.horizontal)
-            .padding(.bottom, 8)
-            
-            // Apps list
-            ScrollView {
-                LazyVStack(spacing: 2) {
-                    ForEach(filteredAllApps) { app in
-                        AllAppRow(app: app, onClose: onClose)
-                    }
-                }
-                .padding(.horizontal)
-            }
-        }
+    private func listHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(.secondary)
+            .padding(.horizontal, 12)
+            .padding(.top, 6)
     }
     
-    private var filteredDockApps: [DockApp] {
-        if searchText.isEmpty {
-            return dockApps
-        }
-        return dockApps.filter { $0.name.lowercased().contains(searchText.lowercased()) }
+    /// Return opens the first match, as in Windows
+    private func openFirstMatch() {
+        guard !searchText.isEmpty, let app = filteredAllApps.first else { return }
+        NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: app.path),
+                                           configuration: NSWorkspace.OpenConfiguration())
+        onClose()
     }
     
     private var filteredAllApps: [AppInfo] {
@@ -323,46 +252,6 @@ struct StartMenuView: View {
         onClose()
         let script = NSAppleScript(source: "tell application \"System Events\" to log out")
         script?.executeAndReturnError(nil)
-    }
-}
-
-// MARK: - App Grid Item
-
-struct AppGridItem: View {
-    let app: DockApp
-    let onClose: () -> Void
-    @State private var isHovered = false
-    
-    var body: some View {
-        Button(action: launchApp) {
-            VStack(spacing: 4) {
-                if let icon = app.icon {
-                    Image(nsImage: icon)
-                        .resizable()
-                        .frame(width: 36, height: 36)
-                }
-                Text(app.name)
-                    .font(.system(size: 10))
-                    .foregroundColor(.primary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(width: 70, height: 70)
-            .background(
-                RoundedRectangle(cornerRadius: MacStyle.itemCorner, style: .continuous)
-                    .fill(isHovered ? MacStyle.hover : Color.clear)
-            )
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering in
-            isHovered = hovering
-        }
-    }
-    
-    private func launchApp() {
-        let url = URL(fileURLWithPath: app.path)
-        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
-        onClose()
     }
 }
 

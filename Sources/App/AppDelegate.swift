@@ -68,6 +68,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             startWhenPermitted { SwitcherController.shared.start() }
         }
         
+        // Command on its own opens Start (disable with: defaults write com.macdock.app commandOpensStart -bool NO)
+        if UserDefaults.standard.object(forKey: "commandOpensStart") as? Bool ?? true {
+            startWhenPermitted { StartKeyMonitor.shared.start() }
+        }
+        
         // Create taskbars
         multiMonitorManager = MultiMonitorManager(appMonitor: monitor)
         

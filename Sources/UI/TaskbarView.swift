@@ -17,89 +17,40 @@ struct TaskbarView: View {
     
     private let startMenuController = StartMenuController.shared
     
-    private let taskbarHeight: CGFloat = 44
+    private let taskbarHeight: CGFloat = Win11.barHeight
+    @State private var showTray = true
     
     var body: some View {
         GeometryReader { geometry in
             ZStack {
+                // Start, search, task view and apps: centred on the screen, as in Windows 11
+                centerGroup(width: geometry.size.width)
+                    .frame(maxWidth: .infinity,
+                           alignment: settings.iconAlignment == .center ? .center : .leading)
+                    .padding(.horizontal, 8)
+                
+                // Tray, status, clock and show desktop
                 HStack(spacing: 0) {
-                    // Left section: Start + Pinned apps
-                    HStack(spacing: 2) {
-                        StartButton(onTap: toggleStartMenu)
-                        
-                        // Pinned apps
-                        if !pinnedAppsManager.pinnedApps.isEmpty {
-                            HStack(spacing: 0) {
-                                ForEach(pinnedAppsManager.pinnedApps) { pinnedApp in
-                                    PinnedAppButton(
-                                        pinnedApp: pinnedApp,
-                                        isRunning: isAppRunning(bundleId: pinnedApp.id),
-                                        runningApp: getRunningApp(bundleId: pinnedApp.id),
-                                        appMonitor: appMonitor
-                                    )
-                                }
-                            }
-                        }
-                        
-                        // Divider between pinned and running apps
-                        if !pinnedAppsManager.pinnedApps.isEmpty && !taskbarItems.isEmpty {
-                            TaskbarDivider()
-                        }
-                    }
-                    
-                    // Center section: Running apps (alignment controlled by setting)
-                    if settings.iconAlignment == .center {
-                        Spacer()
-                    }
-                    
-                    HStack(spacing: 2) {
-                        ForEach(taskbarItems) { item in
-                            TaskbarItemView(
-                                item: item,
-                                itemWidth: calculateItemWidth(containerWidth: geometry.size.width),
-                                itemFrame: nil,
-                                screen: screen,
-                                appMonitor: appMonitor
-                            )
-                            .frame(width: calculateItemWidth(containerWidth: geometry.size.width))
-                        }
-                    }
-                    
                     Spacer()
-                    
-                    // Right section: Tray + Trash + Clock + Show Desktop
-                    HStack(spacing: 0) {
-                        // Divider before tray
-                        if !trayManager.trayApps.isEmpty {
-                            TaskbarDivider()
-                        }
-                        
-                        SystemTraySection(appMonitor: appMonitor)
-                        
-                        TrashButton()
-                        
-                        if settings.showClock {
-                            TaskbarDivider()
-                            ClockSection(time: currentTime, date: currentDate)
-                        }
-                        
-                        ShowDesktopButton()
-                    }
-                }
-                .padding(.horizontal, 4)
-                .contentShape(Rectangle()) // Make empty area clickable
-                .contextMenu {
-                    Button("Settings") {
-                        SettingsWindowController.shared.showSettings()
-                    }
-                    Divider()
-                    Button("Quit MacDock") {
-                        NSApplication.shared.terminate(nil)
-                    }
+                    rightGroup
                 }
             }
             .frame(width: geometry.size.width, height: taskbarHeight)
-            .macGlass(cornerRadius: 0) // one continuous surface from edge to edge
+            .contentShape(Rectangle()) // Make empty area clickable
+            .contextMenu {
+                Button("Settings") {
+                    SettingsWindowController.shared.showSettings()
+                }
+                Divider()
+                Button("Quit MacDock") {
+                    NSApplication.shared.terminate(nil)
+                }
+            }
+            .background(Win11.bar.opacity(0.88))
+            .background(.regularMaterial)
+            .overlay(alignment: .top) { Rectangle().fill(Win11.barBorder).frame(height: 1) }
+            .environment(\.colorScheme, .light)
+            .font(Win11.font(12))
         }
         .frame(height: taskbarHeight)
         .onAppear {
@@ -116,6 +67,92 @@ struct TaskbarView: View {
         }
         .onDisappear {
             timer?.invalidate()
+        }
+    }
+    
+    // MARK: - Groups
+    
+    /// One icon in the middle of the bar: a running app (or window), or a pinned app not running
+    private enum Entry: Identifiable {
+        case running(TaskbarItem)
+        case launcher(PinnedAppsManager.PinnedApp)
+        
+        var id: String {
+            switch self {
+            case .running(let item): return item.id
+            case .launcher(let app): return "pinned_" + app.id
+            }
+        }
+    }
+    
+    /// Pinned apps keep their place whether they run or not; the rest follow
+    private var entries: [Entry] {
+        var running = taskbarItems
+        var result: [Entry] = []
+        for pinned in pinnedAppsManager.pinnedApps {
+            let own = running.filter { $0.app.id == pinned.id }
+            if own.isEmpty {
+                result.append(.launcher(pinned))
+            } else {
+                result.append(contentsOf: own.map { .running($0) })
+                running.removeAll { $0.app.id == pinned.id }
+            }
+        }
+        return result + running.map { .running($0) }
+    }
+    
+    private func centerGroup(width: CGFloat) -> some View {
+        let list = entries
+        let slot = Win11.buttonSize + Win11.spacing
+        let rightSide: CGFloat = 260
+        // The search box becomes a button when the icons would reach the tray
+        let wide = CGFloat(list.count + 3) * slot + Win11.searchWidth
+        let showsBox = (width - wide) / 2 > rightSide
+        let fixed = CGFloat(showsBox ? 3 : 4) * slot + (showsBox ? Win11.searchWidth : 0)
+        let available = width - fixed - 2 * rightSide
+        let itemWidth = min(Win11.buttonSize, max(28, available / CGFloat(max(list.count, 1)) - Win11.spacing))
+        
+        return HStack(spacing: Win11.spacing) {
+            StartButton(onTap: toggleStartMenu)
+            SearchButton(isWide: showsBox, onTap: toggleStartMenu)
+            TaskViewButton()
+            ForEach(list) { entry in
+                switch entry {
+                case .running(let item):
+                    TaskbarItemView(item: item, itemWidth: itemWidth, itemFrame: nil,
+                                    screen: screen, appMonitor: appMonitor)
+                case .launcher(let app):
+                    PinnedAppButton(pinnedApp: app, isRunning: isAppRunning(bundleId: app.id),
+                                    runningApp: getRunningApp(bundleId: app.id), appMonitor: appMonitor)
+                }
+            }
+            TrashButton()
+        }
+    }
+    
+    private var rightGroup: some View {
+        HStack(spacing: 0) {
+            if !trayManager.trayApps.isEmpty {
+                Button(action: { showTray.toggle() }) {
+                    Image(systemName: showTray ? "chevron.down" : "chevron.up")
+                        .font(.system(size: 11)).foregroundColor(Win11.text)
+                        .win11Button(width: 26)
+                }
+                .buttonStyle(.plain)
+                .help("Hidden icons")
+                
+                if showTray {
+                    SystemTraySection(appMonitor: appMonitor)
+                }
+            }
+            
+            SystemStatusSection()
+            
+            if settings.showClock {
+                ClockSection(time: currentTime, date: currentDate)
+            }
+            
+            ShowDesktopButton()
         }
     }
     
@@ -221,37 +258,6 @@ struct TaskbarView: View {
         return isInXRange && isInYRange
     }
     
-    private var iconAlignment: Alignment {
-        switch settings.iconAlignment {
-        case .left: return .leading
-        case .center: return .center
-        }
-    }
-    
-    // MARK: - Layout Calculations
-    
-    private func calculateItemWidth(containerWidth: CGFloat) -> CGFloat {
-        // Calculate space used by pinned apps and other elements
-        let pinnedAppsWidth = CGFloat(pinnedAppsManager.pinnedApps.count) * 50.0 // Approximate pinned app width
-        let reservedWidth: CGFloat = 300 + pinnedAppsWidth // Start button, tray, clock, divider
-        let availableWidth = max(containerWidth - reservedWidth, 100)
-        
-        let itemCount = CGFloat(max(taskbarItems.count, 1))
-        let standardWidth = CGFloat(settings.taskbarItemWidth)
-        let minWidth = CGFloat(settings.taskbarItemMinWidth)
-        
-        // If all items fit at standard width, use standard width
-        let totalNeededWidth = itemCount * standardWidth
-        
-        if totalNeededWidth <= availableWidth {
-            return standardWidth
-        }
-        
-        // Otherwise, shrink items to fit
-        let calculatedWidth = availableWidth / itemCount
-        return max(calculatedWidth, minWidth)
-    }
-    
     // MARK: - Clock
     
     private func startClock() {
@@ -263,9 +269,10 @@ struct TaskbarView: View {
     
     private func updateTime() {
         let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "h:mm a"
         currentTime = formatter.string(from: Date())
-        formatter.dateFormat = "dd/MM/yyyy"
+        formatter.dateFormat = "M/d/yyyy"
         currentDate = formatter.string(from: Date())
     }
     
@@ -280,22 +287,13 @@ struct TaskbarView: View {
 
 struct StartButton: View {
     let onTap: () -> Void
-    @State private var isHovered = false
     
     var body: some View {
         Button(action: onTap) {
-            Image(systemName: "square.grid.2x2.fill")
-                .font(.system(size: 20, weight: .medium))
-                .foregroundColor(isHovered ? .primary : .primary.opacity(0.85))
-                .scaleEffect(isHovered ? 1.1 : 1.0)
+            StartLogo().win11Button()
         }
         .buttonStyle(.plain)
-        .frame(width: 32, height: 44)
-        .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.12)) {
-                isHovered = hovering
-            }
-        }
+        .help("Start (⌘)")
         .contextMenu {
             Button("Settings") {
                 SettingsWindowController.shared.showSettings()
@@ -308,14 +306,49 @@ struct StartButton: View {
     }
 }
 
-// MARK: - Vertical Divider
+// MARK: - Search and Task View
 
-struct TaskbarDivider: View {
+/// Opens the Start menu, whose search field takes the keyboard
+struct SearchButton: View {
+    let isWide: Bool
+    let onTap: () -> Void
+    
     var body: some View {
-        Rectangle()
-            .fill(Color.primary.opacity(0.15))
-            .frame(width: 1, height: 24)
-            .padding(.horizontal, 2)
+        Button(action: onTap) {
+            if isWide {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").font(.system(size: 14))
+                        .foregroundColor(Win11.text)
+                    Text("Search").font(Win11.font(14)).foregroundColor(Win11.secondaryText)
+                    Spacer()
+                }
+                .padding(.horizontal, 12)
+                .frame(width: Win11.searchWidth, height: 32)
+                .background(Capsule().fill(Color.white))
+                .overlay(Capsule().stroke(Color.black.opacity(0.09), lineWidth: 1))
+                .frame(height: Win11.barHeight)
+                .contentShape(Rectangle())
+            } else {
+                Image(systemName: "magnifyingglass").font(.system(size: 18))
+                    .foregroundColor(Win11.text).win11Button()
+            }
+        }
+        .buttonStyle(.plain)
+        .help("Search")
+    }
+}
+
+/// Windows' Task View corresponds to Mission Control
+struct TaskViewButton: View {
+    var body: some View {
+        Button {
+            NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Mission Control.app"))
+        } label: {
+            Image(systemName: "rectangle.on.rectangle").font(.system(size: 17))
+                .foregroundColor(Win11.text).win11Button()
+        }
+        .buttonStyle(.plain)
+        .help("Task View")
     }
 }
 
@@ -348,7 +381,7 @@ struct TrayAppButton: View {
                     Image(nsImage: icon)
                         .resizable()
                         .interpolation(.high)
-                        .frame(width: 20, height: 20)
+                        .frame(width: 16, height: 16)
                         .opacity(trayApp.isRunning ? 1.0 : 0.4)
                         .scaleEffect(isHovered ? 1.1 : 1.0)
                 }
@@ -361,12 +394,7 @@ struct TrayAppButton: View {
             }
         }
         .buttonStyle(.plain)
-        .frame(width: 32, height: 44)
-        .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.12)) {
-                isHovered = hovering
-            }
-        }
+        .win11Button(width: 28)
         .help(trayApp.name)
         .contextMenu {
             Button("Show") {
@@ -385,31 +413,23 @@ struct TrayAppButton: View {
 struct ClockSection: View {
     let time: String
     let date: String
-    @State private var isHovered = false
     
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .trailing, spacing: 1) {
             Text(time)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(.primary)
             Text(date)
-                .font(.system(size: 10))
-                .foregroundColor(.secondary)
         }
+        .font(Win11.font(12))
+        .foregroundColor(Win11.text)
+        .fixedSize()
         .padding(.horizontal, 8)
-        .scaleEffect(isHovered ? 1.02 : 1.0)
-        .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.1)) {
-                isHovered = hovering
-            }
-        }
+        .modifier(Win11Button(width: 84))
     }
 }
 
 // MARK: - Trash Button
 
 struct TrashButton: View {
-    @State private var isHovered = false
     @State private var trashCount: Int = 0
     @State private var timer: Timer?
     
@@ -417,9 +437,8 @@ struct TrashButton: View {
         Button(action: {}) {
             ZStack(alignment: .topTrailing) {
                 Image(systemName: trashCount > 0 ? "trash.fill" : "trash")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundColor(isHovered ? .primary : .primary.opacity(0.8))
-                    .scaleEffect(isHovered ? 1.1 : 1.0)
+                    .font(.system(size: 19))
+                    .foregroundColor(Win11.text)
                 
                 // Trash count badge
                 if trashCount > 0 {
@@ -429,12 +448,7 @@ struct TrashButton: View {
             }
         }
         .buttonStyle(.plain)
-        .frame(width: 32, height: 44)
-        .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.12)) {
-                isHovered = hovering
-            }
-        }
+        .win11Button()
         .contextMenu {
             Button("Open in Finder") {
                 NSWorkspace.shared.open(trashURL)
@@ -493,19 +507,14 @@ struct ShowDesktopButton: View {
     var body: some View {
         Button(action: showDesktop) {
             Rectangle()
-                .fill(isHovered ? Color.primary.opacity(0.35) : Color.primary.opacity(0.18))
-                .frame(width: 5, height: 22)
-                .cornerRadius(2.5)
+                .fill(isHovered ? Win11.idleIndicator : Color.clear)
+                .frame(width: 1, height: 16)
+                .frame(width: 10, height: Win11.barHeight)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .frame(height: 44)
-        .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.1)) {
-                isHovered = hovering
-            }
-        }
+        .onHover { isHovered = $0 }
         .help("Show Desktop")
-        .padding(.leading, 2)
     }
     
     private func showDesktop() {
@@ -532,25 +541,17 @@ struct PinnedAppButton: View {
     let runningApp: RunningApp?
     @ObservedObject var appMonitor: AppMonitor
     
-    @State private var isHovered = false
-    
     var body: some View {
         Button(action: openNewWindow) {
             if let icon = pinnedApp.icon {
                 Image(nsImage: icon)
                     .resizable()
                     .interpolation(.high)
-                    .frame(width: 28, height: 28)
-                    .scaleEffect(isHovered ? 1.1 : 1.0)
+                    .frame(width: Win11.iconSize, height: Win11.iconSize)
+                    .win11Button()
             }
         }
         .buttonStyle(.plain)
-        .frame(width: 32, height: 44)
-        .onHover { hovering in
-            withAnimation(.easeOut(duration: 0.12)) {
-                isHovered = hovering
-            }
-        }
         .contextMenu {
             Button("Remove from Taskbar") {
                 PinnedAppsManager.shared.unpin(bundleId: pinnedApp.id)

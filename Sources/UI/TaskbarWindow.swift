@@ -8,7 +8,7 @@ class TaskbarWindow: ActiveAppearancePanel {
     init(screen: NSScreen, contentView: NSView) {
         self.targetScreen = screen
         
-        let taskbarHeight: CGFloat = 44
+        let taskbarHeight: CGFloat = Win11.barHeight
         let screenFrame = screen.frame
         
         let frame = NSRect(
@@ -51,7 +51,7 @@ class TaskbarWindow: ActiveAppearancePanel {
     /// Update window position for the screen
     func updatePosition() {
         let screenFrame = targetScreen.frame
-        let taskbarHeight: CGFloat = 44
+        let taskbarHeight: CGFloat = Win11.barHeight
         
         let frame = NSRect(
             x: screenFrame.minX,
