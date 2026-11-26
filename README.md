@@ -4,10 +4,11 @@
 > Fork of [FChatin/MacDock](https://github.com/FChatin/MacDock). All credit for the original app goes to its author.
 >
 > Changes made here:
-> - Windows 11 style taskbar and list-style Start menu (opened with the Command key), with a Liquid Glass look
+> - Windows 11 style taskbar and list-style Start menu, opened with the Command key
 > - Window engine: maximize, edge and corner snapping, exact restore, Option+Tab between windows, Command+Tab restores minimized windows
 > - Calendar flyout, battery indicator, eject button for external drives, draggable app icons
-> - Removed the search box, trash, show desktop button and forced Finder pin; window titles instead of thumbnails
+> - Temperature of a chosen city (Mexico City by default), from [Open-Meteo](https://open-meteo.com). It is the only feature that uses the network: it sends the city's coordinates and the search text, without using the Mac's location
+> - Removed the search box, trash, show desktop and Task View buttons, forced Finder pin and notification badges; window titles instead of thumbnails
 > - No Screen Recording permission needed; crash, race condition and launch hang fixes
 > - Interface text translated to English
 >
