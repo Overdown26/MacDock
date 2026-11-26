@@ -19,9 +19,25 @@ class WindowManager {
     
     // MARK: - Window State Operations
     
+    /// The system's minimize animation heads for the hidden Dock and cannot be turned off.
+    /// Hiding the app has none, so MacDock does that whenever it amounts to the same.
+    /// Off with: defaults write com.macdock.app minimizeWithoutAnimation -bool NO
+    static var instantMinimize: Bool {
+        UserDefaults.standard.object(forKey: "minimizeWithoutAnimation") as? Bool ?? true
+    }
+    
+    /// Windows the app is showing, not counting minimized ones
+    func showingWindows(of app: NSRunningApplication) -> Int {
+        getWindows(for: app).filter { !$0.isMinimized }.count
+    }
+    
     /// Minimize a window and give focus to the next one, as Windows does
     func minimize(window: AXUIElement, app: NSRunningApplication? = nil) {
         actionQueue.async {
+            if Self.instantMinimize, let app = app, self.showingWindows(of: app) == 1 {
+                app.hide() // macOS gives focus to the next app
+                return
+            }
             let id = self.windowID(of: window)
             guard self.setMinimized(window, true) else { return }
             self.focusNextWindow(excluding: [id])
@@ -324,6 +340,10 @@ class WindowManager {
     /// Minimize all windows of an application
     func minimizeAll(for app: NSRunningApplication) {
         actionQueue.async {
+            if Self.instantMinimize {
+                app.hide()
+                return
+            }
             var ids: Set<CGWindowID> = []
             for window in self.getWindows(for: app) where !window.isMinimized {
                 ids.insert(self.windowID(of: window.axElement))
