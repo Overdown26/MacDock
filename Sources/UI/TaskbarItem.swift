@@ -116,10 +116,6 @@ struct TaskbarItemView: View {
                 }
                 appMonitor.updateRunningApps()
             }
-            
-            Button("Quit Application") {
-                item.app.nsApp?.terminate()
-            }
         }
         
         Divider()
@@ -158,6 +154,15 @@ struct TaskbarItemView: View {
         } else {
             Button(L("taskbar.addToBlacklist")) {
                 blacklistManager.addToBlacklist(bundleId: item.app.id)
+            }
+        }
+        
+        // Last, away from the other options (only for the one icon of a whole app)
+        if item.window == nil {
+            Divider()
+            
+            Button("Quit Application") {
+                item.app.nsApp?.terminate()
             }
         }
     }
