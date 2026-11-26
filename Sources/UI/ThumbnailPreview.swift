@@ -160,6 +160,8 @@ class ThumbnailPreviewController {
         guard SettingsManager.shared.showThumbnails else {
             return
         }
+        // Not while an icon is being dragged
+        guard NSEvent.pressedMouseButtons == 0 else { return }
         
         // Fetch FRESH window list from the system
         guard let nsApp = app.nsApp else {

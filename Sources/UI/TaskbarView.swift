@@ -19,6 +19,8 @@ struct TaskbarView: View {
     
     private let taskbarHeight: CGFloat = Win11.barHeight
     @State private var showTray = true
+    @State private var drag: ReorderableIcon.Drag?
+    @ObservedObject private var order = TaskbarOrder.shared
     
     var body: some View {
         GeometryReader { geometry in
@@ -109,6 +111,10 @@ struct TaskbarView: View {
         let available = width - fixed - rightSide - 16
         let itemWidth = min(Win11.buttonSize, max(28, available / CGFloat(max(list.count, 1)) - Win11.spacing))
         
+        let movable = TaskbarOrder.arrange(list.filter { !isFinder($0) }, order: order.apps, app: appId)
+        // One id per app, even when each of its windows has an icon
+        let movableApps = movable.map(appId).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        
         return HStack(spacing: Win11.spacing) {
             // Task View and Finder go to the left of the Command button
             TaskViewButton()
@@ -116,9 +122,18 @@ struct TaskbarView: View {
                 entryView(entry, width: itemWidth)
             }
             StartButton(onTap: toggleStartMenu)
-            ForEach(list.filter { !isFinder($0) }) { entry in
+            ForEach(movable) { entry in
                 entryView(entry, width: itemWidth)
+                    .modifier(ReorderableIcon(app: appId(entry), showing: movableApps,
+                                              slot: itemWidth + Win11.spacing, drag: $drag))
             }
+        }
+    }
+    
+    private func appId(_ entry: Entry) -> String {
+        switch entry {
+        case .running(let item): return item.app.id
+        case .launcher(let app): return app.id
         }
     }
     
@@ -459,7 +474,7 @@ struct PinnedAppButton: View {
                     .resizable()
                     .interpolation(.high)
                     .frame(width: Win11.iconSize, height: Win11.iconSize)
-                    .win11Button()
+                    .win11Tab()
             }
         }
         .buttonStyle(.plain)

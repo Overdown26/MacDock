@@ -34,7 +34,7 @@ struct TaskbarItemView: View {
                         .frame(width: Win11.iconSize, height: Win11.iconSize)
                 }
             }
-            .win11Button(width: itemWidth, isActive: isItemActive)
+            .win11Tab(width: itemWidth, isActive: isItemActive)
             // Running indicator: a short grey line, longer and blue on the active app
             .overlay(alignment: .bottom) {
                 Capsule()

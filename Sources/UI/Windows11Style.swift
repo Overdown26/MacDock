@@ -62,7 +62,37 @@ struct Win11Button: ViewModifier {
     }
 }
 
+/// Highlight of an app in the taskbar: a tab rounded on top and flat against the bottom edge
+struct Win11Tab: ViewModifier {
+    var width: CGFloat = Win11.buttonSize
+    var isActive = false
+    @State private var isHovered = false
+
+    private static let topGap: CGFloat = (Win11.barHeight - Win11.buttonSize) / 2
+
+    func body(content: Content) -> some View {
+        // One point past the bottom edge, so that no outline shows along it
+        let shape = UnevenRoundedRectangle(topLeadingRadius: Win11.corner, topTrailingRadius: Win11.corner)
+        content
+            .frame(width: width, height: Win11.barHeight) // the icon stays where it was
+            .background(alignment: .bottom) {
+                shape
+                    .fill(isHovered ? Win11.hover : (isActive ? Win11.active : Color.clear))
+                    .overlay(shape.stroke(isHovered || isActive ? Win11.stroke : Color.clear, lineWidth: 1))
+                    .frame(height: Win11.barHeight - Self.topGap + 1)
+                    .offset(y: 1)
+            }
+            .clipped()
+            .contentShape(Rectangle())
+            .onHover { isHovered = $0 }
+    }
+}
+
 extension View {
+    func win11Tab(width: CGFloat = Win11.buttonSize, isActive: Bool = false) -> some View {
+        modifier(Win11Tab(width: width, isActive: isActive))
+    }
+
     func win11Button(width: CGFloat = Win11.buttonSize, isActive: Bool = false) -> some View {
         modifier(Win11Button(width: width, isActive: isActive))
     }
