@@ -37,7 +37,26 @@ final class TitleBarDetector {
         AXUIElementSetMessagingTimeout(system, 0.2)
     }
 
+    /// Asking Accessibility about a point on one of MacDock's own windows is answered inside
+    /// this process, on the calling thread: the interface would be read off the main thread,
+    /// which crashes. Such points are discarded before asking.
+    private func isOnOwnWindow(_ point: CGPoint) -> Bool {
+        let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+        let ownPid = ProcessInfo.processInfo.processIdentifier
+        // Front to back
+        for info in list {
+            guard let dictionary = info[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: dictionary), bounds.contains(point),
+                  (info[kCGWindowAlpha as String] as? Double ?? 1) > 0 else { continue }
+            if (info[kCGWindowOwnerPID as String] as? pid_t) == ownPid { return true }
+            // Another app's normal window covers whatever MacDock has underneath
+            if (info[kCGWindowLayer as String] as? Int) == 0 { return false }
+        }
+        return false
+    }
+
     func hit(at point: CGPoint) -> TitleBarHit? {
+        guard !isOnOwnWindow(point) else { return nil }
         var found: AXUIElement?
         guard AXUIElementCopyElementAtPosition(system, Float(point.x), Float(point.y), &found) == .success,
               let element = found else { return nil }

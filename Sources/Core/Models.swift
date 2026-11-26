@@ -36,7 +36,8 @@ struct AppWindow: Identifiable, Equatable {
 struct RunningApp: Identifiable, Equatable {
     let id: String // Bundle identifier
     let name: String
-    let icon: NSImage?
+    /// Read when drawn, on the main thread: apps are scanned in the background
+    var icon: NSImage? { nsApp?.icon }
     let nsApp: NSRunningApplication?
     var isActive: Bool
     var windows: [AppWindow]
@@ -47,7 +48,6 @@ struct RunningApp: Identifiable, Equatable {
     init(nsApp: NSRunningApplication) {
         self.id = nsApp.bundleIdentifier ?? UUID().uuidString
         self.name = nsApp.localizedName ?? "Unknown"
-        self.icon = nsApp.icon
         self.nsApp = nsApp
         self.isActive = nsApp.isActive
         self.isHidden = nsApp.isHidden

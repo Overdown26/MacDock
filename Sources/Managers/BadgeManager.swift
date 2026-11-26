@@ -79,9 +79,10 @@ class BadgeManager: ObservableObject {
             // 2. Try to read badges from Dock's accessibility tree
             self.updateDockBadges(&newBadges)
             
-            // Update on main thread if changed
-            if newBadges != self.badges {
-                DispatchQueue.main.async {
+            // Compare and publish on the main thread: reading `badges` here while it is
+            // being replaced there is a data race that can crash
+            DispatchQueue.main.async {
+                if newBadges != self.badges {
                     self.badges = newBadges
                 }
             }
