@@ -62,6 +62,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             WindowEngine.shared.updateScreens() // after the system Dock has hidden
         }
         
+        // Title bar gestures (disable with: defaults write com.macdock.app windowGestures -bool NO)
+        if UserDefaults.standard.object(forKey: "windowGestures") as? Bool ?? true {
+            startWhenPermitted { MouseController.shared.start() }
+        }
+        
         // Create taskbars
         multiMonitorManager = MultiMonitorManager(appMonitor: monitor)
         
@@ -82,6 +87,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
         
         print("MacDock started successfully")
+    }
+    
+    /// Event taps need Accessibility permission, which may be granted after launch
+    private func startWhenPermitted(_ start: @escaping () -> Bool) {
+        guard !start() else { return }
+        Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { timer in
+            if start() { timer.invalidate() }
+        }
     }
     
     func applicationWillTerminate(_ notification: Notification) {

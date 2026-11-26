@@ -95,6 +95,46 @@ final class WindowEngine {
         }
     }
 
+    /// For apps whose title bar cannot be read through Accessibility: the click is left to
+    /// the app, and only if it starts its own zoom (it will not on a tab) we take over.
+    /// `before` is the frame at the moment of the double-click.
+    func replaceNativeZoom(_ window: AXUIElement, from before: CGRect, profile: AnimationProfile = .current) {
+        queue.async {
+            AXUIElementSetMessagingTimeout(window, 0.25)
+            let deadline = CACurrentMediaTime() + 0.6 // the frame is reported once the app finishes
+            var started = false
+            while !started && CACurrentMediaTime() < deadline {
+                usleep(4_000)
+                if let now = self.frame(of: window) { started = !WindowGeometry.matches(now, before, tolerance: 0) }
+            }
+            guard started, let screen = WindowGeometry.screen(for: before, in: self.screens) else { return }
+            let id = self.id(of: window)
+            let previous = self.placement(for: id)
+            let wasMaximized = (previous.map { $0.zone == .maximize && WindowGeometry.matches($0.placed, before) } ?? false)
+                || WindowGeometry.matches(before, screen.workArea)
+            let target = wasMaximized
+                ? previous?.restore ?? WindowGeometry.defaultRestoredFrame(in: screen.workArea)
+                : WindowGeometry.rect(for: .maximize, in: screen.workArea)
+            // No transition of our own: the app's animation is already moving the window
+            self.apply(target, to: window, milliseconds: 0)
+            // The app's animation may keep writing for a moment
+            let settle = CACurrentMediaTime() + 0.45
+            while CACurrentMediaTime() < settle {
+                usleep(16_000)
+                if let now = self.frame(of: window), !WindowGeometry.matches(now, target) {
+                    self.apply(target, to: window, milliseconds: 0)
+                }
+            }
+            if wasMaximized {
+                self.forget(id)
+            } else {
+                var restore = before
+                if let previous = previous, WindowGeometry.matches(previous.placed, before) { restore = previous.restore }
+                self.remember(Placement(restore: restore, placed: self.frame(of: window) ?? target, zone: .maximize), for: id)
+            }
+        }
+    }
+
     /// Snap to a zone. `restoreFrame` is where the window was before the drag that snapped it.
     func snap(_ window: AXUIElement, to zone: SnapZone, on screen: ScreenArea,
               restoreFrame: CGRect? = nil, profile: AnimationProfile = .current) {
