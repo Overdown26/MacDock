@@ -105,11 +105,8 @@ struct TaskbarView: View {
         let list = entries
         let slot = Win11.buttonSize + Win11.spacing
         let rightSide: CGFloat = 260
-        // The search box becomes a button when the icons would reach the tray
-        let wide = CGFloat(list.count + 3) * slot + Win11.searchWidth
-        let showsBox = (width - wide) / 2 > rightSide
-        let fixed = CGFloat(showsBox ? 3 : 4) * slot + (showsBox ? Win11.searchWidth : 0)
-        let available = width - fixed - 2 * rightSide
+        let fixed = 2 * slot // Task View and the Command button
+        let available = width - fixed - rightSide - 16
         let itemWidth = min(Win11.buttonSize, max(28, available / CGFloat(max(list.count, 1)) - Win11.spacing))
         
         return HStack(spacing: Win11.spacing) {
@@ -119,7 +116,6 @@ struct TaskbarView: View {
                 entryView(entry, width: itemWidth)
             }
             StartButton(onTap: toggleStartMenu)
-            SearchButton(isWide: showsBox, onTap: toggleStartMenu)
             ForEach(list.filter { !isFinder($0) }) { entry in
                 entryView(entry, width: itemWidth)
             }
@@ -322,37 +318,7 @@ struct StartButton: View {
     }
 }
 
-// MARK: - Search and Task View
-
-/// Opens the Start menu, whose search field takes the keyboard
-struct SearchButton: View {
-    let isWide: Bool
-    let onTap: () -> Void
-    
-    var body: some View {
-        Button(action: onTap) {
-            if isWide {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 14))
-                        .foregroundColor(Win11.text)
-                    Text("Search").font(Win11.font(14)).foregroundColor(Win11.secondaryText)
-                    Spacer()
-                }
-                .padding(.horizontal, 12)
-                .frame(width: Win11.searchWidth, height: 32)
-                .background(Capsule().fill(Color.white))
-                .overlay(Capsule().stroke(Color.black.opacity(0.09), lineWidth: 1))
-                .frame(height: Win11.barHeight)
-                .contentShape(Rectangle())
-            } else {
-                Image(systemName: "magnifyingglass").font(.system(size: 18))
-                    .foregroundColor(Win11.text).win11Button()
-            }
-        }
-        .buttonStyle(.plain)
-        .help("Search")
-    }
-}
+// MARK: - Task View
 
 /// Windows' Task View corresponds to Mission Control
 struct TaskViewButton: View {

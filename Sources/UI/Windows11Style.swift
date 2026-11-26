@@ -8,7 +8,6 @@ enum Win11 {
     static let iconSize: CGFloat = 24
     static let spacing: CGFloat = 4
     static let corner: CGFloat = 4
-    static let searchWidth: CGFloat = 210
 
     static let bar = Color(hex: 0xF3F3F3)
     static let barBorder = Color.black.opacity(0.08)

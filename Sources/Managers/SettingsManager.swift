@@ -103,7 +103,7 @@ class SettingsManager: ObservableObject {
            let alignment = IconAlignment(rawValue: str) {
             self.iconAlignment = alignment
         } else {
-            self.iconAlignment = .center
+            self.iconAlignment = .left
         }
         
         // Load background color
@@ -177,7 +177,7 @@ class SettingsManager: ObservableObject {
     // MARK: - Reset
     
     func resetToDefaults() {
-        iconAlignment = .center
+        iconAlignment = .left
         backgroundColor = .black
         backgroundOpacity = 0.4
         showClock = false
