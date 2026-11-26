@@ -48,7 +48,7 @@ struct SystemStatusSection: View {
                 }
             } label: {
                 BatteryIcon(level: level, charging: status.charging)
-                    .modifier(Win11Button(width: 48))
+                    .modifier(Win11Button(width: 66))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Battery")
@@ -57,60 +57,75 @@ struct SystemStatusSection: View {
     }
 }
 
-/// Drawn like the Windows 11 battery: thin rounded outline, inset level, terminal on the
-/// right and a bolt over the lower left corner while on power. The percentage sits inside.
+/// The Windows 11 battery: thin rounded outline with the level inset, terminal on the right and
+/// the percentage beside it. Black on battery, yellow under 20 %, green with a bolt on power.
 struct BatteryIcon: View {
     let level: Int
     let charging: Bool
 
-    private let body_ = CGSize(width: 31, height: 16)
-    private let inset: CGFloat = 2.5
+    static let size = CGSize(width: 26, height: 14)
+    private let inset: CGFloat = 2.4
 
     private var fill: Color {
-        if charging { return Color(hex: 0x0F7B0F) }
-        return level <= 20 ? Color(hex: 0xC42B1C) : Win11.text
+        if charging { return Color(hex: 0x107C10) }
+        return level < 20 ? Color(hex: 0xEAA300) : Win11.text
     }
 
     var body: some View {
-        let inner = CGSize(width: body_.width - 2 * inset, height: body_.height - 2 * inset)
-        let filled = inner.width * CGFloat(min(max(level, 0), 100)) / 100
-
-        HStack(spacing: 1) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 4.5, style: .continuous)
-                    .strokeBorder(Win11.text, lineWidth: 1.2)
-                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                    .fill(fill)
-                    .frame(width: inner.width, height: inner.height)
-                    .mask(alignment: .leading) { Rectangle().frame(width: filled) }
-                // Dark digits on the empty part, white ones on the filled part
-                number.foregroundColor(Win11.text)
-                    .frame(width: inner.width, height: inner.height)
-                    .mask(alignment: .trailing) { Rectangle().frame(width: inner.width - filled) }
-                number.foregroundColor(.white)
-                    .frame(width: inner.width, height: inner.height)
-                    .mask(alignment: .leading) { Rectangle().frame(width: filled) }
+        HStack(spacing: 5) {
+            HStack(spacing: 0.8) {
+                glyph
+                UnevenRoundedRectangle(bottomTrailingRadius: 1.4, topTrailingRadius: 1.4)
+                    .fill(Win11.text)
+                    .frame(width: 1.7, height: 5.5)
             }
-            .frame(width: body_.width, height: body_.height)
-            .overlay(alignment: .bottomLeading) {
-                if charging {
-                    Image(systemName: "bolt.fill")
-                        .font(.system(size: 10, weight: .black))
-                        .foregroundColor(Win11.text)
-                        .shadow(color: Win11.bar, radius: 0.5)
-                        .shadow(color: Win11.bar, radius: 0.5)
-                        .shadow(color: Win11.bar, radius: 0.5)
-                        .offset(x: -5, y: 3)
-                }
-            }
-            UnevenRoundedRectangle(bottomTrailingRadius: 1.5, topTrailingRadius: 1.5)
-                .fill(Win11.text)
-                .frame(width: 2, height: 6)
+            Text("\(level)%").font(Win11.font(12)).foregroundColor(Win11.text)
         }
         .fixedSize()
     }
 
-    private var number: some View {
-        Text("\(level)").font(.system(size: 10, weight: .bold)).monospacedDigit()
+    private var glyph: some View {
+        let size = Self.size
+        let inner = CGSize(width: size.width - 2 * inset, height: size.height - 2 * inset)
+        let filled = inner.width * CGFloat(min(max(level, 0), 100)) / 100
+
+        return ZStack {
+            ZStack {
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .strokeBorder(Win11.text, lineWidth: 1.2)
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(fill)
+                    .frame(width: inner.width, height: inner.height)
+                    .mask(alignment: .leading) { Rectangle().frame(width: filled) }
+                if charging {
+                    // Clears the outline and the level around the bolt
+                    Bolt().stroke(Color.black, style: StrokeStyle(lineWidth: 3.2, lineJoin: .round))
+                        .frame(width: Bolt.size.width, height: Bolt.size.height)
+                        .offset(y: Bolt.lift)
+                        .blendMode(.destinationOut)
+                }
+            }
+            .compositingGroup()
+            if charging {
+                Bolt().fill(Win11.text)
+                    .frame(width: Bolt.size.width, height: Bolt.size.height)
+                    .offset(y: Bolt.lift)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+    }
+}
+
+/// Lightning bolt that sits in the middle, rising above the top edge of the battery
+private struct Bolt: Shape {
+    static let size = CGSize(width: 7.5, height: 13)
+    static let lift: CGFloat = -3.2
+
+    func path(in r: CGRect) -> Path {
+        let points: [(CGFloat, CGFloat)] = [(0.62, 0), (0.04, 0.58), (0.44, 0.58), (0.32, 1), (0.96, 0.40), (0.55, 0.40)]
+        var path = Path()
+        path.addLines(points.map { CGPoint(x: r.minX + $0.0 * r.width, y: r.minY + $0.1 * r.height) })
+        path.closeSubpath()
+        return path
     }
 }
