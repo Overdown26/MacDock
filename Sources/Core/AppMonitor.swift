@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import Combine
+import os
 
 /// Monitors running applications and their windows
 class AppMonitor: ObservableObject {
@@ -74,6 +75,7 @@ class AppMonitor: ObservableObject {
             let apps = self.scan()
             DispatchQueue.main.async {
                 if apps != self.runningApps {
+                    self.logIcons(apps)
                     self.runningApps = apps
                 }
                 self.isScanning = false
@@ -83,6 +85,18 @@ class AppMonitor: ObservableObject {
                 }
             }
         }
+    }
+    
+    private let log = Logger(subsystem: "com.macdock.app", category: "icons")
+    private var listed: Set<String> = []
+    
+    /// Records which apps gain or lose their icon. Read with:
+    /// /usr/bin/log show --last 1h --predicate 'subsystem == "com.macdock.app"'
+    private func logIcons(_ apps: [RunningApp]) {
+        let now = Set(apps.filter { !$0.windows.isEmpty }.map(\.id))
+        for id in now.subtracting(listed) { log.notice("icon added: \(id, privacy: .public)") }
+        for id in listed.subtracting(now) { log.notice("icon removed: \(id, privacy: .public)") }
+        listed = now
     }
     
     private func scan() -> [RunningApp] {

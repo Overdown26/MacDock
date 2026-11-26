@@ -222,7 +222,8 @@ class WindowManager {
         
         guard result == .success, let axWindows = windowsRef as? [AXUIElement] else {
             reportFailure(result.rawValue, for: app)
-            return []
+            // A busy app must not lose its icon: keep what it last said
+            return result == .cannotComplete && !app.isTerminated ? remembered(pid) : []
         }
         reportFailure(0, for: app)
         
@@ -277,7 +278,21 @@ class WindowManager {
             ))
         }
         
+        remember(windows, for: pid)
         return windows
+    }
+    
+    private let cacheLock = NSLock()
+    private var lastWindows: [pid_t: [AppWindow]] = [:]
+    
+    private func remember(_ windows: [AppWindow], for pid: pid_t) {
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        lastWindows[pid] = windows
+    }
+    
+    private func remembered(_ pid: pid_t) -> [AppWindow] {
+        cacheLock.lock(); defer { cacheLock.unlock() }
+        return lastWindows[pid] ?? []
     }
     
     private let failureLock = NSLock()
