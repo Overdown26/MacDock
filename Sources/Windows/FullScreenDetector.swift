@@ -24,7 +24,10 @@ enum FullScreenDetector {
     }
 
     /// Safe to call off the main thread. `screen` is in Accessibility coordinates.
-    static func isFullScreen(_ screen: CGRect) -> Bool {
+    static func isFullScreen(_ screen: CGRect, display: CGDirectDisplayID) -> Bool {
+        // What macOS itself says comes first; the windows cover what it does not count
+        // (games and players that fill the screen without a Space of their own)
+        if LastWindow.showsFullScreenSpace(display) { return true }
         let candidates = onScreenWindows().filter { mayBeFullScreen($0.bounds, screen) }
         if candidates.contains(where: { coversDisplay($0.bounds, screen) }) { return true }
         return Dictionary(grouping: candidates, by: \.pid).contains { pid, windows in

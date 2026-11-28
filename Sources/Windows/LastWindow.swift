@@ -56,7 +56,26 @@ enum LastWindow {
 
     /// The Space showing on each display
     private static func currentSpaces(_ connection: Int32) -> Set<Int> {
-        let displays = CGSCopyManagedDisplaySpaces(connection)?.takeRetainedValue() as? [[String: Any]] ?? []
-        return Set(displays.compactMap { ($0["Current Space"] as? [String: Any])?["ManagedSpaceID"] as? Int })
+        Set(displaySpaces(connection).compactMap { ($0["Current Space"] as? [String: Any])?["ManagedSpaceID"] as? Int })
+    }
+
+    private static func displaySpaces(_ connection: Int32) -> [[String: Any]] {
+        CGSCopyManagedDisplaySpaces(connection)?.takeRetainedValue() as? [[String: Any]] ?? []
+    }
+
+    /// Whether the display is showing a full screen Space (an app, a video, a Split View)
+    static func showsFullScreenSpace(_ display: CGDirectDisplayID) -> Bool {
+        let uuid = CGDisplayCreateUUIDFromDisplayID(display).map {
+            CFUUIDCreateString(nil, $0.takeRetainedValue()) as String
+        }
+        return isFullScreenSpace(displaySpaces(CGSMainConnectionID()), display: uuid)
+    }
+
+    static func isFullScreenSpace(_ displays: [[String: Any]], display uuid: String?) -> Bool {
+        // With "Displays have separate Spaces" off there is a single entry named Main
+        let entry = displays.first { ($0["Display Identifier"] as? String) == uuid }
+            ?? (displays.count == 1 ? displays.first : nil)
+        let fullScreenType = 4
+        return ((entry?["Current Space"] as? [String: Any])?["type"] as? Int) == fullScreenType
     }
 }

@@ -33,7 +33,8 @@ class TaskbarWindow: ActiveAppearancePanel {
         self.hasShadow = false // a shadow would draw a dark line where the windows meet the bar
         // Above ordinary windows; hidden by MultiMonitorManager while an app is in full screen
         self.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.screenSaverWindow)) - 1)
-        self.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
+        // Not .fullScreenAuxiliary: the bar does not belong on full screen Spaces
+        self.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         
         // Make window non-activating
         self.styleMask.insert(.nonactivatingPanel)
@@ -90,7 +91,11 @@ class MultiMonitorManager {
     
     private func setupTaskbars() {
         // Remove old taskbars
-        taskbarWindows.forEach { $0.close() }
+        taskbarWindows.forEach { bar in
+            bar.orderOut(nil)
+            bar.contentView = nil // its view stops updating
+            bar.close()
+        }
         taskbarWindows.removeAll()
         
         // Create taskbar for each screen
@@ -126,12 +131,17 @@ class MultiMonitorManager {
     private func updateVisibility() {
         guard let primary = NSScreen.screens.first else { return }
         let bars = taskbarWindows.map { bar in
-            (bar, WindowGeometry.axRect(fromCocoa: bar.targetScreen.frame, primaryHeight: primary.frame.height))
+            (bar, WindowGeometry.axRect(fromCocoa: bar.targetScreen.frame, primaryHeight: primary.frame.height),
+             bar.targetScreen.displayID)
         }
-        fullScreenQueue.async {
-            let states = bars.map { ($0.0, FullScreenDetector.isFullScreen($0.1)) }
+        fullScreenQueue.async { [weak self] in
+            let states = bars.map { ($0.0, FullScreenDetector.isFullScreen($0.1, display: $0.2)) }
             DispatchQueue.main.async {
-                for (bar, isFullScreen) in states where bar.isVisible == isFullScreen {
+                guard let self = self else { return }
+                // The taskbars may have been rebuilt while looking: showing an old one again
+                // would leave a bar that nothing ever hides
+                for (bar, isFullScreen) in states
+                where bar.isVisible == isFullScreen && self.taskbarWindows.contains(where: { $0 === bar }) {
                     if isFullScreen {
                         CalendarController.shared.close()
                         EjectController.shared.close()
@@ -163,5 +173,11 @@ class MultiMonitorManager {
         for window in taskbarWindows {
             window.updatePosition()
         }
+    }
+}
+
+extension NSScreen {
+    var displayID: CGDirectDisplayID {
+        (deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
     }
 }

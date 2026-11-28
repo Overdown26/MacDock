@@ -24,4 +24,16 @@ final class FullScreenTests: XCTestCase {
         XCTAssertTrue(FullScreenDetector.coversDisplay(screen, screen))
         XCTAssertFalse(FullScreenDetector.coversDisplay(CGRect(x: 0, y: 33, width: 1470, height: 923), screen))
     }
+
+    func testFullScreenSpaceIsReadPerDisplay() {
+        let displays: [[String: Any]] = [
+            ["Display Identifier": "A", "Current Space": ["type": 4]],
+            ["Display Identifier": "B", "Current Space": ["type": 0]]
+        ]
+        XCTAssertTrue(LastWindow.isFullScreenSpace(displays, display: "A"))
+        XCTAssertFalse(LastWindow.isFullScreenSpace(displays, display: "B"))
+        XCTAssertFalse(LastWindow.isFullScreenSpace(displays, display: "unknown"))
+        XCTAssertTrue(LastWindow.isFullScreenSpace([["Display Identifier": "Main", "Current Space": ["type": 4]]],
+                                                   display: "A"))
+    }
 }
